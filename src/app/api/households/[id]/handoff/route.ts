@@ -9,8 +9,8 @@ import { buildSummary } from "@/lib/summary";
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
   const household = await loadHousehold(params.id);
   if (!household) return NextResponse.json({ error: "Household not found." }, { status: 404 });
-  if (!computeSteps(household).find((s) => s.key === "reviewSign")?.complete) {
-    return NextResponse.json({ error: "Review & Sign must be completed first." }, { status: 400 });
+  if (!computeSteps(household).find((s) => s.key === "reviewConfirm")?.complete) {
+    return NextResponse.json({ error: "Review & Confirm must be completed first." }, { status: 400 });
   }
 
   const result = await getEMoneyAdapter().handoff({

@@ -146,7 +146,7 @@ export const SECTIONS: SectionDef[] = [
     requiredFor: ["PLANNING"],
     allowNotApplicable: true
   },
-  { key: "reviewSign", slug: "review-sign", label: "Review & Sign", kind: "review", requiredFor: ["PLANNING", "SIMPLE"] },
+  { key: "reviewConfirm", slug: "review-confirm", label: "Review & Confirm", kind: "review", requiredFor: ["PLANNING", "SIMPLE"] },
   { key: "handoff", slug: "handoff", label: "Complete", kind: "complete", requiredFor: ["PLANNING", "SIMPLE"] }
 ];
 

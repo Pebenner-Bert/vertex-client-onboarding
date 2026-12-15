@@ -5,7 +5,7 @@ import { computeSteps, type ProgressInput } from "./progress";
 import { maskSsnLast4 } from "./ssn";
 import { sensitiveFieldsEnabled, PLACEHOLDER_SSN, PLACEHOLDER_ROUTING, PLACEHOLDER_ACCOUNT } from "./sensitive";
 
-// One masked, display-safe view of a household for the review page, the signed PDF, the staff view and
+// One masked, display-safe view of a household for the review page, the staff view and
 // the eMoney export. It never contains a full SSN, routing number or account number.
 export interface HouseholdSummary {
   clients: {

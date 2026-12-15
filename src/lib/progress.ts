@@ -73,12 +73,12 @@ export function sectionComplete(h: ProgressInput, s: SectionDef, done: Record<st
       return any && slots.filter((x) => x.required).every((x) => slotDone(h, x.docType));
     }
     case "review": {
-      const signed = h.stepProgress.some((p) => p.step === "reviewSign" && p.status === "complete");
-      const before = SECTIONS.slice(0, SECTIONS.findIndex((x) => x.key === "reviewSign"));
-      return signed && before.every((x) => !isRequired(x, h.tier) || done[x.key]);
+      const confirmed = h.stepProgress.some((p) => p.step === "reviewConfirm" && p.status === "complete");
+      const before = SECTIONS.slice(0, SECTIONS.findIndex((x) => x.key === "reviewConfirm"));
+      return confirmed && before.every((x) => !isRequired(x, h.tier) || done[x.key]);
     }
     case "complete":
-      return Boolean(done.reviewSign) && Boolean(h.handoffCompletedAt);
+      return Boolean(done.reviewConfirm) && Boolean(h.handoffCompletedAt);
   }
 }
 

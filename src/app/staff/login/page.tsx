@@ -26,7 +26,7 @@ export default function StaffLoginPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
-        <h1 className="text-xl font-bold text-brand-primary">Staff Sign In</h1>
+        <h1 className="text-xl font-bold text-brand-primary">Staff Log In</h1>
         <input
           type="password"
           required
@@ -37,7 +37,7 @@ export default function StaffLoginPage() {
         />
         {error && <p className="text-xs text-red-700">{error}</p>}
         <button type="submit" className="w-full rounded-md bg-brand-primary text-white py-2 text-sm font-semibold">
-          Sign In
+          Log In
         </button>
       </form>
     </div>

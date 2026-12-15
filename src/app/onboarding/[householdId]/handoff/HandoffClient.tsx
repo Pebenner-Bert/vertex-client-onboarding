@@ -46,7 +46,7 @@ export function HandoffClient({
         <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4 space-y-2 text-sm text-emerald-900">
           <p className="font-semibold">Demo Onboarding Complete</p>
           <p>
-            Demo complete. In the demo, nothing is sent to an advisor; the export files below are written to demo mock storage only.
+            Demo complete. In the demo, nothing is sent to an advisor; the example export is written to demo mock storage only.
           </p>
           {refs && (
             <div className="text-xs text-slate-700 pt-2 space-y-1">

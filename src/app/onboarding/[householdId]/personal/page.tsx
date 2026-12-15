@@ -66,7 +66,7 @@ export default async function PersonalPage({ params }: { params: { householdId: 
         <PersonalClient
           householdId={household.id}
           sensitiveEnabled={on}
-          nextHref={"/onboarding/" + household.id + "/" + (nextSection("personal")?.slug || "review-sign")}
+          nextHref={"/onboarding/" + household.id + "/" + (nextSection("personal")?.slug || "review-confirm")}
           maritalStatuses={MARITAL_STATUSES}
           primary={toView(primary, p.clients.PRIMARY)}
           primarySsnMasked={on ? maskSsnLast4(primary.ssnLast4) : null}
