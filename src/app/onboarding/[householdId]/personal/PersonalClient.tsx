@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SsnField } from "@/components/SsnField";
 import { ExampleTag } from "@/components/ExampleTag";
+import { SensitivePlaceholder } from "@/components/SensitivePlaceholder";
 
 export interface AddressV { street: string; city: string; state: string; zip: string }
 export interface PersonV {
@@ -104,6 +105,7 @@ function PersonForm({ who, role, value, onChange, maritalStatuses }: { who: stri
 
 export function PersonalClient(props: {
   householdId: string;
+  sensitiveEnabled: boolean;
   nextHref: string;
   maritalStatuses: string[];
   primary: PersonV;
@@ -147,7 +149,7 @@ export function PersonalClient(props: {
         children,
         beneficiaries: bens
           .filter((b) => b.fullName.trim())
-          .map((b) => ({ id: b.id, fullName: b.fullName, relationship: b.relationship, percent: Number(b.percent) || 0, designation: b.designation, perStirpes: b.perStirpes, ssn: b.ssn }))
+          .map((b) => ({ id: b.id, fullName: b.fullName, relationship: b.relationship, percent: Number(b.percent) || 0, designation: b.designation, perStirpes: b.perStirpes, ...(props.sensitiveEnabled && b.ssn ? { ssn: b.ssn } : {}) }))
       })
     });
     const json = await res.json();
@@ -174,7 +176,11 @@ export function PersonalClient(props: {
       <section className={box} aria-labelledby="h-client">
         <h2 id="h-client" className="text-lg font-semibold text-brand-primary">Client</h2>
         <PersonForm who="client" role="PRIMARY" value={primary} onChange={setPrimary} maritalStatuses={props.maritalStatuses} />
-        <SsnField householdId={props.householdId} role="PRIMARY" label="Social Security number" initialMasked={props.primarySsnMasked} />
+        {props.sensitiveEnabled ? (
+          <SsnField householdId={props.householdId} role="PRIMARY" label="Social Security number" initialMasked={props.primarySsnMasked} />
+        ) : (
+          <SensitivePlaceholder label="Social Security number" masked="•••-••-0000" testId="ssn-primary-placeholder" />
+        )}
       </section>
 
       <section className={box} aria-labelledby="h-spouse">
@@ -184,10 +190,11 @@ export function PersonalClient(props: {
           I have a spouse or partner to include {spouseOnFile && <span className="text-xs text-slate-500">(on file)</span>}
         </label>
         {hasSpouse && <PersonForm who="spouse" role="SPOUSE" value={spouse} onChange={setSpouse} maritalStatuses={props.maritalStatuses} />}
-        {hasSpouse && spouseOnFile && (
+        {hasSpouse && !props.sensitiveEnabled && <SensitivePlaceholder label="Spouse's Social Security number" masked="•••-••-0000" testId="ssn-spouse-placeholder" />}
+        {hasSpouse && props.sensitiveEnabled && spouseOnFile && (
           <SsnField householdId={props.householdId} role="SPOUSE" label="Spouse's Social Security number" initialMasked={props.spouseSsnMasked} />
         )}
-        {hasSpouse && !spouseOnFile && <p className="text-xs text-slate-600">Save this page once to add your spouse, then enter the spouse&apos;s SSN here.</p>}
+        {hasSpouse && props.sensitiveEnabled && !spouseOnFile && <p className="text-xs text-slate-600">Save this page once to add your spouse, then enter the spouse&apos;s SSN here.</p>}
       </section>
 
       <section className={box} aria-labelledby="h-children">
@@ -218,7 +225,7 @@ export function PersonalClient(props: {
 
       <section className={box} aria-labelledby="h-bens">
         <h2 id="h-bens" className="text-lg font-semibold text-brand-primary">Beneficiaries</h2>
-        <p className="text-xs text-slate-600">Primary beneficiaries must total 100%. Contingent beneficiaries, if any, must also total 100%. SSNs are encrypted when saved; only the last 4 digits are shown back.</p>
+        <p className="text-xs text-slate-600">Primary beneficiaries must total 100%. Contingent beneficiaries, if any, must also total 100%. {props.sensitiveEnabled ? "SSNs are encrypted when saved; only the last 4 digits are shown back." : "SSNs are collected securely at launch; this demo shows placeholders only."}</p>
         <div className="space-y-4">
           {bens.map((b, i) => (
             <div key={i} className="grid gap-3 sm:grid-cols-12 items-end border-t border-slate-100 pt-3" data-testid={"beneficiary-" + i}>
@@ -233,6 +240,10 @@ export function PersonalClient(props: {
                 </Field>
               </div>
               <div className="sm:col-span-5">
+                {!props.sensitiveEnabled ? (
+                  <SensitivePlaceholder label="SSN" masked="•••-••-0000" testId={"ben-ssn-placeholder-" + i} />
+                ) : (
+                <>
                 <span className={lbl}>SSN</span>
                 {b.ssnMasked && !b.replace ? (
                   <div className="flex items-center gap-2 text-sm py-2">
@@ -252,6 +263,8 @@ export function PersonalClient(props: {
                     value={b.ssn}
                     onChange={(e) => setBen(i, { ssn: e.target.value })}
                   />
+                )}
+                </>
                 )}
               </div>
               <div className="sm:col-span-4">

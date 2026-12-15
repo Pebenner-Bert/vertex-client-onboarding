@@ -4,6 +4,7 @@ import { writeAuditEvent } from "@/lib/audit";
 import { encryptField } from "@/lib/crypto";
 import { stripSsnLike } from "@/lib/sanitize";
 import { parseSsn } from "@/lib/ssn";
+import { sensitiveFieldsEnabled, SENSITIVE_DISABLED_ERROR } from "@/lib/sensitive";
 import { loadHousehold } from "@/lib/household";
 import {
   readJson,
@@ -76,6 +77,16 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   if (!household) return NextResponse.json({ error: "Household not found." }, { status: 404 });
   const body = await req.json().catch(() => ({}));
 
+  // 0. Demo: no SSN anywhere in the payload is accepted. Reject the whole request; nothing is written.
+  const sensitiveOn = sensitiveFieldsEnabled();
+  if (!sensitiveOn) {
+    const bens: unknown[] = Array.isArray(body?.beneficiaries) ? body.beneficiaries : [];
+    const sentSsn =
+      bens.some((b) => b && typeof b === "object" && String((b as Record<string, unknown>).ssn ?? "").trim() !== "") ||
+      ["primarySsn", "spouseSsn", "ssn"].some((k) => String(body?.[k] ?? "").trim() !== "");
+    if (sentSsn) return NextResponse.json({ error: SENSITIVE_DISABLED_ERROR }, { status: 403 });
+  }
+
   // 1. Beneficiaries first: pull out the named SSN fields before anything is sanitized.
   const prior = readPersonal(household.factFinderJson).beneficiaries || [];
   const benIn: unknown[] = Array.isArray(body?.beneficiaries) ? body.beneficiaries.slice(0, MAX_BENEFICIARIES) : [];
@@ -96,10 +107,10 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       percent: Math.max(0, Math.min(100, Number(rest.percent) || 0)),
       designation: rest.designation === "contingent" ? "contingent" : "primary",
       perStirpes: yn(rest.perStirpes),
-      ssnEnc: old?.ssnEnc,
-      ssnLast4: old?.ssnLast4
+      ssnEnc: sensitiveOn ? old?.ssnEnc : undefined,
+      ssnLast4: sensitiveOn ? old?.ssnLast4 : undefined
     };
-    if (ssnRaw) {
+    if (ssnRaw && sensitiveOn) {
       const parsed = parseSsn(ssnRaw);
       if ("error" in parsed) return NextResponse.json({ error: `Beneficiary ${i + 1}: ${parsed.error}` }, { status: 400 });
       row.ssnEnc = encryptField(parsed.digits);

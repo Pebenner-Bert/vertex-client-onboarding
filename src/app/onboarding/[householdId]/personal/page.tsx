@@ -5,6 +5,7 @@ import { computeSteps } from "@/lib/progress";
 import { readPersonal, MARITAL_STATUSES, type Address, type PersonExtra } from "@/lib/personal";
 import { maskSsnLast4 } from "@/lib/ssn";
 import { nextSection } from "@/lib/sections";
+import { sensitiveFieldsEnabled } from "@/lib/sensitive";
 import { PersonalClient, EMPTY_PERSON, type PersonV, type BeneficiaryV } from "./PersonalClient";
 
 export const dynamic = "force-dynamic";
@@ -44,13 +45,14 @@ export default async function PersonalPage({ params }: { params: { householdId: 
   const primary = household.clients.find((c) => c.role === "PRIMARY");
   const spouse = household.clients.find((c) => c.role !== "PRIMARY");
   if (!primary) return notFound();
+  const on = sensitiveFieldsEnabled(); // demo: stored last-4 values are not sent to the page
 
   // Children and beneficiaries: the JSON rows win; older households fall back to the Child / Beneficiary tables.
   const children = p.children.length
     ? p.children
     : household.children.slice(0, 4).map((c) => ({ name: c.fullName, dob: c.dob || "", maritalStatus: "", citizen: "" }));
   const beneficiaries: BeneficiaryV[] = p.beneficiaries
-    ? p.beneficiaries.map((b) => ({ id: b.id, fullName: b.fullName, relationship: b.relationship, percent: b.percent, designation: b.designation, perStirpes: b.perStirpes, ssnMasked: maskSsnLast4(b.ssnLast4) }))
+    ? p.beneficiaries.map((b) => ({ id: b.id, fullName: b.fullName, relationship: b.relationship, percent: b.percent, designation: b.designation, perStirpes: b.perStirpes, ssnMasked: on ? maskSsnLast4(b.ssnLast4) : null }))
     : household.beneficiaries.slice(0, 5).map((b, i) => ({ id: "legacy" + i, fullName: b.fullName, relationship: b.relationship, percent: b.percentage, designation: "primary", perStirpes: "", ssnMasked: null }));
 
   return (
@@ -63,12 +65,13 @@ export default async function PersonalPage({ params }: { params: { householdId: 
         </header>
         <PersonalClient
           householdId={household.id}
+          sensitiveEnabled={on}
           nextHref={"/onboarding/" + household.id + "/" + (nextSection("personal")?.slug || "review-sign")}
           maritalStatuses={MARITAL_STATUSES}
           primary={toView(primary, p.clients.PRIMARY)}
-          primarySsnMasked={maskSsnLast4(primary.ssnLast4)}
+          primarySsnMasked={on ? maskSsnLast4(primary.ssnLast4) : null}
           spouse={spouse ? toView(spouse, p.clients.SPOUSE) : null}
-          spouseSsnMasked={maskSsnLast4(spouse?.ssnLast4)}
+          spouseSsnMasked={on ? maskSsnLast4(spouse?.ssnLast4) : null}
           children={children}
           beneficiaries={beneficiaries}
         />

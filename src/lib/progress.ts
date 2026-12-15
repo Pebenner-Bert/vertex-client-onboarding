@@ -1,5 +1,6 @@
 import { SECTIONS, isRequired, type SectionDef } from "./sections";
 import { STATEMENT_DOC_PREFIX, parseAccountMeta, buildFundingAccounts } from "./accounts";
+import { sensitiveFieldsEnabled } from "./sensitive";
 import { readPersonal, readNotApplicable, beneficiaryPercentErrors, formatAddress } from "./personal";
 
 // Progress is computed from what is actually on file (no stored step flags), so it can never claim
@@ -25,7 +26,7 @@ export function personalMissing(h: Pick<ProgressInput, "factFinderJson" | "clien
     const x = p.clients[c.role === "PRIMARY" ? "PRIMARY" : "SPOUSE"] || {};
     if (!c.firstName || !c.lastName) missing.push(`${who}: full name`);
     if (!c.dob) missing.push(`${who}: date of birth`);
-    if (!c.ssnLast4) missing.push(`${who}: SSN`);
+    if (sensitiveFieldsEnabled() && !c.ssnLast4) missing.push(`${who}: SSN`); // demo: SSN is a placeholder, never required
     if (!x.citizen) missing.push(`${who}: US citizen`);
     if (!x.maritalStatus) missing.push(`${who}: marital status`);
     if (!formatAddress(x.homeAddress) && !c.address) missing.push(`${who}: home address`);
@@ -57,8 +58,11 @@ export function sectionComplete(h: ProgressInput, s: SectionDef, done: Record<st
       ).length;
       if (statements === 0) return false;
       if (s.funding) {
-        const funding = buildFundingAccounts(h.accounts).some((f) => f.routingMasked && f.accountMasked && f.bankName);
-        const slotsOk = (s.slots || []).filter((x) => x.required).every((x) => slotDone(h, x.docType));
+        // Demo: routing/account numbers and the voided check are placeholders, so only the bank name,
+        // names on account and type are required. With sensitive fields on, the numbers are required too.
+        const on = sensitiveFieldsEnabled();
+        const funding = buildFundingAccounts(h.accounts, on).some((f) => f.bankName && f.namesOnAccount && (!on || (f.routingMasked && f.accountMasked)));
+        const slotsOk = (s.slots || []).filter((x) => x.required && (on || !x.sensitive)).every((x) => slotDone(h, x.docType));
         return funding && slotsOk;
       }
       return true;

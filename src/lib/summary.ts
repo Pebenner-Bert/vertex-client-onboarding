@@ -3,6 +3,7 @@ import { buildStatements, buildFundingAccounts, type FundingAccountView } from "
 import { readPersonal, formatAddress } from "./personal";
 import { computeSteps, type ProgressInput } from "./progress";
 import { maskSsnLast4 } from "./ssn";
+import { sensitiveFieldsEnabled, PLACEHOLDER_SSN, PLACEHOLDER_ROUTING, PLACEHOLDER_ACCOUNT } from "./sensitive";
 
 // One masked, display-safe view of a household for the review page, the signed PDF, the staff view and
 // the eMoney export. It never contains a full SSN, routing number or account number.
@@ -27,6 +28,9 @@ type SummaryInput = Omit<ProgressInput, "documents"> & {
 };
 
 export function buildSummary(h: SummaryInput): HouseholdSummary {
+  // Demo: stored last-4 values are never shown; every SSN / bank number is the EXAMPLE placeholder.
+  const on = sensitiveFieldsEnabled();
+  const ssn = (last4: string | null | undefined) => (on ? maskSsnLast4(last4) : PLACEHOLDER_SSN + " (demo placeholder)");
   const p = readPersonal(h.factFinderJson);
   const steps = computeSteps(h);
   const statements = buildStatements(h.accounts, h.documents);
@@ -49,14 +53,14 @@ export function buildSummary(h: SummaryInput): HouseholdSummary {
         employer: c.employer || "",
         jobTitle: x.jobTitle || "",
         workAddress: formatAddress(x.workAddress),
-        ssnMasked: maskSsnLast4(c.ssnLast4)
+        ssnMasked: ssn(c.ssnLast4)
       };
     }),
     children: p.children,
     beneficiaries: (p.beneficiaries || []).map((b) => ({
-      fullName: b.fullName, relationship: b.relationship, percent: b.percent, designation: b.designation, perStirpes: b.perStirpes, ssnMasked: maskSsnLast4(b.ssnLast4)
+      fullName: b.fullName, relationship: b.relationship, percent: b.percent, designation: b.designation, perStirpes: b.perStirpes, ssnMasked: ssn(b.ssnLast4)
     })),
-    funding: buildFundingAccounts(h.accounts),
+    funding: buildFundingAccounts(h.accounts, on).map((f) => (on ? f : { ...f, routingMasked: PLACEHOLDER_ROUTING + " (demo placeholder)", accountMasked: PLACEHOLDER_ACCOUNT + " (demo placeholder)" })),
     sections: SECTIONS.filter((s) => s.kind === "accounts" || s.kind === "slots").map((s) => {
       const st = steps.find((x) => x.key === s.key)!;
       return {

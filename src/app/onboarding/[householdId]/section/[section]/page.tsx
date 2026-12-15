@@ -7,6 +7,7 @@ import { computeSteps } from "@/lib/progress";
 import { getSection, nextSection, isRequired } from "@/lib/sections";
 import { buildStatements, buildFundingAccounts } from "@/lib/accounts";
 import { readNotApplicable } from "@/lib/personal";
+import { sensitiveFieldsEnabled } from "@/lib/sensitive";
 import { NotApplicableToggle, SlotUploads, FundingAccounts } from "./SectionClient";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +19,15 @@ export default async function SectionPage({ params }: { params: { householdId: s
   if (!household) return notFound();
 
   const steps = computeSteps(household);
+  const on = sensitiveFieldsEnabled();
   const me = steps.find((s) => s.key === section.key)!;
   const na = Boolean(readNotApplicable(household.factFinderJson)[section.key]);
   const next = nextSection(section.key);
   const statements = buildStatements(household.accounts, household.documents).filter((s) => s.section === section.key);
   const slots = (section.slots || []).map((slot) => {
     const doc = household.documents.find((d) => d.docType === slot.docType && d.status !== "missing");
-    return { docType: slot.docType, label: slot.label, required: Boolean(slot.required), fileName: doc?.fileName || null };
+    const placeholder = Boolean(slot.sensitive) && !on;
+    return { docType: slot.docType, label: slot.label, required: Boolean(slot.required) && !placeholder, fileName: placeholder ? null : doc?.fileName || null, placeholder };
   });
   const card = "bg-white border border-slate-200 rounded-lg p-5 space-y-4";
 
@@ -45,15 +48,15 @@ export default async function SectionPage({ params }: { params: { householdId: s
         {!na && section.funding && (
           <section className={card} aria-labelledby="h-funding">
             <h2 id="h-funding" className="text-lg font-semibold text-slate-900">Funding bank account</h2>
-            <p className="text-xs text-slate-600">The account used to fund your new accounts. Routing and account numbers are encrypted when saved.</p>
-            <FundingAccounts householdId={household.id} initial={buildFundingAccounts(household.accounts)} />
+            <p className="text-xs text-slate-600">The account used to fund your new accounts. {on ? "Routing and account numbers are encrypted when saved." : "Routing and account numbers are collected securely at launch; the demo shows placeholders."}</p>
+            <FundingAccounts householdId={household.id} initial={buildFundingAccounts(household.accounts, on)} sensitiveEnabled={on} />
           </section>
         )}
 
         {!na && slots.length > 0 && (
           <section className={card} aria-labelledby="h-slots">
             <h2 id="h-slots" className="text-lg font-semibold text-slate-900">{section.funding ? "Voided check" : "Documents"}</h2>
-            {section.funding && <p className="text-xs text-slate-600">Please submit a voided check for the funding account.</p>}
+            {section.funding && <p className="text-xs text-slate-600">{on ? "Please submit a voided check for the funding account." : "At launch you will be asked for a voided check for the funding account."}</p>}
             <SlotUploads householdId={household.id} slots={slots} />
           </section>
         )}

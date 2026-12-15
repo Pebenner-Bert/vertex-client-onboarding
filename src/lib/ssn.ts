@@ -2,6 +2,7 @@ import { prisma } from "./prisma";
 import { encryptField } from "./crypto";
 import { isDemoMode } from "./constants";
 import { writeAuditEvent } from "./audit";
+import { sensitiveFieldsEnabled, SENSITIVE_DISABLED_ERROR } from "./sensitive";
 
 export type SsnRole = "PRIMARY" | "SPOUSE";
 
@@ -41,6 +42,7 @@ export async function saveClientSsn(
   role: SsnRole,
   raw: unknown
 ): Promise<{ masked: string } | { error: string; status: number }> {
+  if (!sensitiveFieldsEnabled()) return { error: SENSITIVE_DISABLED_ERROR, status: 403 }; // defense in depth
   const parsed = parseSsn(raw);
   if ("error" in parsed) return { error: parsed.error, status: 400 };
   const client = await findClientForRole(householdId, role);

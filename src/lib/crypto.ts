@@ -1,17 +1,10 @@
 import crypto from "crypto";
-import { isDemoMode } from "./constants";
-
-// Demo-only fallback so a DEMO_MODE preview builds and runs without new secrets.
-// It is derived from a public string, protects nothing, and is never used when DEMO_MODE=false.
-const DEMO_ONLY_KEY_SEED = "vertex-onboarding-demo-only-key-EXAMPLE-not-secret";
 
 const ALGORITHM = "aes-256-gcm";
 
 function getKey(): Buffer {
   const raw = process.env.FIELD_ENCRYPTION_KEY;
-  if ((!raw || raw.length < 32) && isDemoMode()) {
-    return crypto.createHash("sha256").update(DEMO_ONLY_KEY_SEED).digest();
-  }
+  // Fail closed: there is no fallback key. Without a real FIELD_ENCRYPTION_KEY nothing can be encrypted.
   if (!raw || raw.length < 32) {
     throw new Error("FIELD_ENCRYPTION_KEY must be set (64 hex chars for 32 bytes).");
   }

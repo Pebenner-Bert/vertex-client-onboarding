@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExampleTag } from "@/components/ExampleTag";
+import { SensitivePlaceholder } from "@/components/SensitivePlaceholder";
 
 const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white";
 const lbl = "block text-xs font-medium text-slate-700 mb-1";
@@ -26,7 +27,7 @@ export function NotApplicableToggle({ householdId, section, initial }: { househo
   );
 }
 
-export interface SlotView { docType: string; label: string; required: boolean; fileName: string | null }
+export interface SlotView { docType: string; label: string; required: boolean; fileName: string | null; placeholder?: boolean }
 
 export function SlotUploads({ householdId, slots }: { householdId: string; slots: SlotView[] }) {
   const router = useRouter();
@@ -47,7 +48,15 @@ export function SlotUploads({ householdId, slots }: { householdId: string; slots
   }
   return (
     <ul className="divide-y divide-slate-200 border border-slate-200 rounded-md bg-white">
-      {state.map((s) => (
+      {state.map((s) => s.placeholder ? (
+        <li key={s.docType} className="p-3" data-slot={s.docType} data-sensitive-placeholder>
+          <div className="text-sm font-medium text-slate-900">{s.label} <ExampleTag /></div>
+          <div className="mt-1 flex items-center gap-2">
+            <input type="file" disabled aria-label={s.label + " (demo placeholder)"} className="text-xs opacity-50" />
+          </div>
+          <p className="text-xs text-slate-500">Collected securely at launch — demo placeholder. Not required in the demo.</p>
+        </li>
+      ) : (
         <li key={s.docType} className="p-3 flex flex-wrap items-center justify-between gap-3" data-slot={s.docType}>
           <div className="text-sm">
             <div className="font-medium text-slate-900">
@@ -70,8 +79,14 @@ export function SlotUploads({ householdId, slots }: { householdId: string; slots
 
 export interface FundingView { id: string; bankName: string; namesOnAccount: string; kind: string; routingMasked: string | null; accountMasked: string | null }
 
-function FundingForm({ idx, value, onChange }: { idx: number; value: FundingView & { routing: string; account: string; replace: boolean }; onChange: (v: Partial<FundingView & { routing: string; account: string; replace: boolean }>) => void }) {
+function FundingForm({ idx, value, onChange, sensitiveEnabled }: { sensitiveEnabled: boolean; idx: number; value: FundingView & { routing: string; account: string; replace: boolean }; onChange: (v: Partial<FundingView & { routing: string; account: string; replace: boolean }>) => void }) {
   const masked = value.routingMasked && value.accountMasked && !value.replace;
+  const numbers = !sensitiveEnabled ? (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <SensitivePlaceholder label="Routing number" masked="•••••0000" testId={"routing-placeholder-" + idx} />
+      <SensitivePlaceholder label="Account number" masked="••••0000" testId={"account-placeholder-" + idx} />
+    </div>
+  ) : null;
   return (
     <div className="space-y-3" data-testid={"funding-" + idx}>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -86,7 +101,7 @@ function FundingForm({ idx, value, onChange }: { idx: number; value: FundingView
           ))}
         </div>
       </fieldset>
-      {masked ? (
+      {numbers ? numbers : masked ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span>Routing <span className="font-mono" data-testid={"routing-masked-" + idx}>{value.routingMasked}</span></span>
           <span>Account <span className="font-mono" data-testid={"account-masked-" + idx}>{value.accountMasked}</span></span>
@@ -103,7 +118,7 @@ function FundingForm({ idx, value, onChange }: { idx: number; value: FundingView
   );
 }
 
-export function FundingAccounts({ householdId, initial }: { householdId: string; initial: FundingView[] }) {
+export function FundingAccounts({ householdId, initial, sensitiveEnabled }: { householdId: string; initial: FundingView[]; sensitiveEnabled: boolean }) {
   const router = useRouter();
   const blank: FundingView = { id: "", bankName: "", namesOnAccount: "", kind: "", routingMasked: null, accountMasked: null };
   const [rows, setRows] = useState(
@@ -118,22 +133,22 @@ export function FundingAccounts({ householdId, initial }: { householdId: string;
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        accounts: rows.slice(0, second ? 2 : 1).map((r) => ({ id: r.id || undefined, bankName: r.bankName, namesOnAccount: r.namesOnAccount, kind: r.kind, routing: r.routing, account: r.account }))
+        accounts: rows.slice(0, second ? 2 : 1).map((r) => ({ id: r.id || undefined, bankName: r.bankName, namesOnAccount: r.namesOnAccount, kind: r.kind, ...(sensitiveEnabled ? { routing: r.routing, account: r.account } : {}) }))
       })
     });
     const json = await res.json();
     if (!res.ok) return setMsg(json.error || "Could not save.");
     setRows((r) => r.map((x, i) => (json.accounts[i] ? { ...x, ...json.accounts[i], routing: "", account: "", replace: false } : x)));
-    setMsg("Saved. Numbers are encrypted; only the last 4 digits are shown.");
+    setMsg(sensitiveEnabled ? "Saved. Numbers are encrypted; only the last 4 digits are shown." : "Saved. Routing and account numbers are collected securely at launch.");
     router.refresh();
   }
   return (
     <div className="space-y-4">
-      <FundingForm idx={0} value={rows[0]} onChange={set(0)} />
+      <FundingForm idx={0} value={rows[0]} onChange={set(0)} sensitiveEnabled={sensitiveEnabled} />
       {second ? (
         <div className="border-t border-slate-200 pt-4">
           <div className="text-sm font-semibold text-slate-900 mb-2">Additional bank account (optional)</div>
-          <FundingForm idx={1} value={rows[1]} onChange={set(1)} />
+          <FundingForm idx={1} value={rows[1]} onChange={set(1)} sensitiveEnabled={sensitiveEnabled} />
         </div>
       ) : (
         <button type="button" className="text-sm underline text-brand-primary" onClick={() => setSecond(true)}>+ Add another bank account</button>

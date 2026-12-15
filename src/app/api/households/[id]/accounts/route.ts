@@ -6,6 +6,7 @@ import { writeAuditEvent } from "@/lib/audit";
 import { getRetentionUntil } from "@/lib/constants";
 import { getSection } from "@/lib/sections";
 import { STATEMENT_DOC_PREFIX, parseAccountMeta } from "@/lib/accounts";
+import { sniffFileType } from "@/lib/filetype";
 
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const MAX_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -14,7 +15,7 @@ const LONG_DIGITS = /\d{5,}/; // nicknames must not carry account numbers
 
 function cleanNickname(raw: unknown): string | { error: string } {
   const nick = String(raw ?? "").normalize("NFKC").trim().slice(0, 60);
-  if (SSN_LIKE.test(nick) || LONG_DIGITS.test(nick.replace(/[\s.\-]/g, ""))) {
+  if (SSN_LIKE.test(nick) || LONG_DIGITS.test(nick.replace(/[\s.\-_/\\\u2010-\u2015\u2212]/g, ""))) {
     return { error: "Please don't put account or Social Security numbers in the nickname." };
   }
   return nick;
@@ -45,6 +46,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (file.size > MAX_BYTES) return NextResponse.json({ error: "File exceeds 20 MB limit." }, { status: 400 });
 
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (sniffFileType(buffer) !== file.type) return NextResponse.json({ error: "The file content is not a PDF, JPG or PNG." }, { status: 400 });
   const hash = sha256Buffer(buffer);
   const stored = await getStorageAdapter().uploadFile({ householdId: params.id, fileName: `statement-${section}-${file.name}`, buffer });
   const account = await prisma.account.create({

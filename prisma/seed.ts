@@ -1,5 +1,4 @@
 import { PrismaClient } from "@prisma/client";
-import { encryptField, getLast4 } from "../src/lib/crypto";
 import { getChecklistForTier, getRetentionUntil, ONBOARDING_STEPS } from "../src/lib/constants";
 import { writeAuditEvent } from "../src/lib/audit";
 
@@ -9,8 +8,8 @@ async function seedHousehold(params: {
   id: string;
   displayName: string;
   tier: "PLANNING" | "SIMPLE";
-  primary: { firstName: string; lastName: string; email: string; ssn: string };
-  spouse?: { firstName: string; lastName: string; email: string; ssn: string };
+  primary: { firstName: string; lastName: string; email: string };
+  spouse?: { firstName: string; lastName: string; email: string };
 }) {
   const retentionUntil = getRetentionUntil();
   const existing = await prisma.household.findUnique({ where: { id: params.id } });
@@ -32,9 +31,7 @@ async function seedHousehold(params: {
             email: params.primary.email,
             phone: "555-010-0101",
             address: "100 Example Street, Example City, OH 00000",
-            employer: "Example Manufacturing Co.",
-            ssnEncrypted: encryptField(params.primary.ssn),
-            ssnLast4: getLast4(params.primary.ssn)
+            employer: "Example Manufacturing Co."
           },
           ...(params.spouse
             ? [
@@ -46,9 +43,7 @@ async function seedHousehold(params: {
                   email: params.spouse.email,
                   phone: "555-010-0102",
                   address: "100 Example Street, Example City, OH 00000",
-                  employer: "Example Health Group",
-                  ssnEncrypted: encryptField(params.spouse.ssn),
-                  ssnLast4: getLast4(params.spouse.ssn)
+                  employer: "Example Health Group"
                 }
               ]
             : [])
@@ -96,15 +91,15 @@ async function main() {
     id: "demo-planning-01",
     displayName: "Taylor & Morgan Example (Planning Tier)",
     tier: "PLANNING",
-    primary: { firstName: "Taylor", lastName: "Example", email: "taylor@example.com", ssn: "000-00-0001" },
-    spouse: { firstName: "Morgan", lastName: "Example", email: "morgan@example.com", ssn: "000-00-0002" }
+    primary: { firstName: "Taylor", lastName: "Example", email: "taylor@example.com" },
+    spouse: { firstName: "Morgan", lastName: "Example", email: "morgan@example.com" }
   });
 
   await seedHousehold({
     id: "demo-simple-01",
     displayName: "Casey Sample (Simple Tier)",
     tier: "SIMPLE",
-    primary: { firstName: "Casey", lastName: "Sample", email: "casey@example.com", ssn: "000-00-0003" }
+    primary: { firstName: "Casey", lastName: "Sample", email: "casey@example.com" }
   });
 
   console.log("Seeded two demo households.");

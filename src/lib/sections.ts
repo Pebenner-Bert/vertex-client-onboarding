@@ -8,6 +8,7 @@ export interface DocSlot {
   docType: string;
   label: string;
   required?: boolean; // required within the section (unless the section is marked Not applicable)
+  sensitive?: boolean; // carries full bank/ID numbers: placeholder only while sensitive fields are off (lib/sensitive.ts)
 }
 
 export interface SectionDef {
@@ -39,9 +40,9 @@ export const SECTIONS: SectionDef[] = [
     label: "Bank Accounts",
     kind: "accounts",
     funding: true,
-    intro: "The bank account used to fund your accounts (please submit a voided check), plus the last three months of bank and money market statements.",
+    intro: "The bank account used to fund your accounts, plus the last three months of bank and money market statements.",
     tags: ["Checking", "Savings", "Money market / CD"],
-    slots: [{ docType: "voided_check", label: "Voided check for the funding account", required: true }],
+    slots: [{ docType: "voided_check", label: "Voided check for the funding account", sensitive: true }],
     requiredFor: ["PLANNING", "SIMPLE"],
     allowNotApplicable: true
   },

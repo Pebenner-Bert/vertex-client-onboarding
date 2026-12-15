@@ -97,8 +97,10 @@ export function fundingKind(accountType: string): "checking" | "savings" | "" {
 }
 
 // Only masked values ever leave the server.
+// When sensitive fields are off (demo), stored last-4 values are not shown at all; the UI shows placeholders.
 export function buildFundingAccounts(
-  accounts: { id: string; isFundingAccount: boolean; accountType: string; institution: string; accountName: string; routingNumberLast4: string | null; accountNumberLast4: string | null }[]
+  accounts: { id: string; isFundingAccount: boolean; accountType: string; institution: string; accountName: string; routingNumberLast4: string | null; accountNumberLast4: string | null }[],
+  showLast4 = true
 ): FundingAccountView[] {
   return accounts
     .filter((a) => a.isFundingAccount)
@@ -108,7 +110,7 @@ export function buildFundingAccounts(
       bankName: a.institution,
       namesOnAccount: a.accountName,
       kind: fundingKind(a.accountType),
-      routingMasked: a.routingNumberLast4 ? `•••••${a.routingNumberLast4}` : null,
-      accountMasked: a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : null
+      routingMasked: showLast4 && a.routingNumberLast4 ? `•••••${a.routingNumberLast4}` : null,
+      accountMasked: showLast4 && a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : null
     }));
 }

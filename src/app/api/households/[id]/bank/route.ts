@@ -4,6 +4,7 @@ import { encryptField } from "@/lib/crypto";
 import { isDemoMode } from "@/lib/constants";
 import { writeAuditEvent } from "@/lib/audit";
 import { buildFundingAccounts } from "@/lib/accounts";
+import { sensitiveFieldsEnabled, SENSITIVE_DISABLED_ERROR } from "@/lib/sensitive";
 
 const str = (v: unknown, max = 100) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -24,6 +25,11 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   const body = await req.json().catch(() => ({}));
   const rows: BankInput[] = Array.isArray(body?.accounts) ? body.accounts.slice(0, 2) : [];
   const existing = household.accounts.filter((a) => a.isFundingAccount);
+  const sensitiveOn = sensitiveFieldsEnabled();
+  // Demo: routing/account numbers are not accepted. Any submitted value rejects the whole request; nothing is written.
+  if (!sensitiveOn && rows.some((r) => String(r?.routing ?? "").trim() !== "" || String(r?.account ?? "").trim() !== "")) {
+    return NextResponse.json({ error: SENSITIVE_DISABLED_ERROR }, { status: 403 });
+  }
 
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -42,7 +48,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     }
     if (routing && !validRouting(routing)) return NextResponse.json({ error: `${label}: routing number must be 9 valid digits.` }, { status: 400 });
     if (account && !/^\d{4,17}$/.test(account)) return NextResponse.json({ error: `${label}: account number must be 4–17 digits.` }, { status: 400 });
-    if (!current && (!routing || !account)) {
+    if (sensitiveOn && !current && (!routing || !account)) {
       return NextResponse.json({ error: `${label}: routing and account numbers are required.` }, { status: 400 });
     }
     const data = {
@@ -59,5 +65,5 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
   await writeAuditEvent({ actor: "client", householdId: params.id, action: "FUNDING_BANK_SAVED", step: "bank", details: { count: rows.length } });
   const fresh = await prisma.account.findMany({ where: { householdId: params.id } });
-  return NextResponse.json({ ok: true, accounts: buildFundingAccounts(fresh) });
+  return NextResponse.json({ ok: true, accounts: buildFundingAccounts(fresh, sensitiveOn) });
 }
