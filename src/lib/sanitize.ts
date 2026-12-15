@@ -1,7 +1,9 @@
 // Recursively removes SSN-like data from free-form form payloads before they are stored as JSON.
 // - drops any key that looks like an SSN / Social Security field, at any depth (objects and arrays)
 // - drops any string value formatted like an SSN (###-##-####), at any depth
-// Beneficiary SSNs are never collected; primary SSNs are only stored via the encrypted column.
+// The ONLY SSN inputs the app accepts are named fields that are pulled out and encrypted before this
+// filter runs: primarySsn / spouseSsn (POST /ssn -> Client.ssnEncrypted) and each beneficiary row's
+// "ssn" (PUT /personal -> encrypted ssnEnc + ssnLast4). Everything else goes through this filter.
 
 const SSN_KEY = /ssn|social[\s_-]*sec/i;
 const SSN_VALUE = /\b\d{3}-\d{2}-\d{4}\b/;

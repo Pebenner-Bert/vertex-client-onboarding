@@ -1,5 +1,5 @@
-import { buildStatements, isChecklistDoc } from "@/lib/accounts";
-import { progressPercent } from "@/lib/constants";
+import { buildStatements } from "@/lib/accounts";
+import { computePercent, computeSteps } from "@/lib/progress";
 import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,7 +14,7 @@ export default async function StaffDashboardPage() {
   }
 
   const households = await prisma.household.findMany({
-    include: { stepProgress: true, documents: true, accounts: true },
+    include: { stepProgress: true, documents: true, accounts: true, clients: true },
     orderBy: { createdAt: "asc" }
   });
 
@@ -35,14 +35,14 @@ export default async function StaffDashboardPage() {
               <th className="px-4 py-3">Tier</th>
               <th className="px-4 py-3">Progress</th>
               <th className="px-4 py-3">Account Statements &amp; Tags</th>
-              <th className="px-4 py-3">Missing Required Docs</th>
+              <th className="px-4 py-3">Open Sections</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
             {households.map((h) => {
               
-              const pct = progressPercent(h.stepProgress);
-              const missing = h.documents.filter((d) => isChecklistDoc(d) && d.required && d.status === "missing");
+              const pct = computePercent(h);
+              const open = computeSteps(h).filter((s) => s.required && !s.complete && s.key !== "handoff");
               const statements = buildStatements(h.accounts, h.documents);
               return (
                 <tr key={h.id}>
@@ -61,15 +61,14 @@ export default async function StaffDashboardPage() {
                         {statements.map((st) => (
                           <li key={st.accountId}>
                             <span className="font-medium">{st.fileName}</span>
-                            {st.nickname ? ` (${st.nickname})` : ""}: {st.tags.join(", ")}
+                            {st.nickname ? ` (${st.nickname})` : ""}: {st.tags.join(", ")} <span className="text-xs text-slate-500">[{st.section}]</span>
                           </li>
                         ))}
                       </ul>
                     )}
                   </td>
                   <td className="px-4 py-3 text-slate-600">
-                    {statements.length === 0 ? "Account statement(s); " : ""}
-                    {missing.length === 0 ? "None" : missing.map((m) => m.label).join(", ")}
+                    {open.length === 0 ? "None" : open.map((s) => s.label).join(", ")}
                   </td>
                 </tr>
               );

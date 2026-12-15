@@ -1,13 +1,13 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { getStorageAdapter } from "./storage";
+import { summaryLines, type HouseholdSummary } from "../summary";
 
+// Masked, display-safe summary only (lib/summary.ts): no full SSN, routing or account numbers.
 export interface EMoneyExportPayload {
   householdId: string;
   householdName: string;
   tier: string;
-  clients: { role: string; firstName: string; lastName: string; dob: string | null; email: string | null }[];
-  // One entry per uploaded account statement: nickname + account-type tags (no numbers or balances).
-  accounts: { nickname: string; tags: string[]; statementFileName: string | null; statementStorageRef: string | null }[];
+  summary: HouseholdSummary;
 }
 
 export interface EMoneyHandoffResult {
@@ -34,16 +34,19 @@ export class ManualExportAdapter implements EMoneyAdapter {
       buffer: jsonBuffer
     });
 
-    const csvRows = [
-      ["RecordType", "HouseholdId", "Name", "Role", "AccountTags", "StatementFile"].join(",")
-    ];
-    for (const c of payload.clients) {
-      csvRows.push(["CLIENT", payload.householdId, `"${c.firstName} ${c.lastName}"`, c.role, "", ""].join(","));
-    }
-    for (const a of payload.accounts) {
-      csvRows.push(
-        ["ACCOUNT", payload.householdId, `"${(a.nickname || "Account").replace(/"/g, "'")}"`, "", `"${a.tags.join("; ")}"`, `"${a.statementFileName || ""}"`].join(",")
-      );
+    const q = (v: string) => `"${String(v ?? "").replace(/"/g, "'")}"`;
+    const csvRows = [["RecordType", "HouseholdId", "Section", "Name", "Role", "Detail", "File"].join(",")];
+    const sm = payload.summary;
+    for (const c of sm.clients) csvRows.push(["CLIENT", payload.householdId, "personal", q(c.name), c.role, q(`DOB ${c.dob}; SSN ${c.ssnMasked || ""}`), ""].join(","));
+    for (const k of sm.children) csvRows.push(["CHILD", payload.householdId, "personal", q(k.name), "Child", q(`DOB ${k.dob}`), ""].join(","));
+    for (const b of sm.beneficiaries)
+      csvRows.push(["BENEFICIARY", payload.householdId, "personal", q(b.fullName), q(b.relationship), q(`${b.percent}% ${b.designation}; SSN ${b.ssnMasked || ""}`), ""].join(","));
+    for (const f of sm.funding)
+      csvRows.push(["FUNDING_ACCOUNT", payload.householdId, "bank", q(f.bankName), q(f.namesOnAccount), q(`${f.kind}; routing ${f.routingMasked || ""}; account ${f.accountMasked || ""}`), ""].join(","));
+    for (const sec of sm.sections) {
+      if (sec.notApplicable) csvRows.push(["SECTION_NA", payload.householdId, sec.key, "", "", "", ""].join(","));
+      for (const st of sec.statements) csvRows.push(["ACCOUNT", payload.householdId, sec.key, q(st.nickname || "Account"), "", q(st.tags.join("; ")), q(st.fileName || "")].join(","));
+      for (const d of sec.documents.filter((x) => x.fileName)) csvRows.push(["DOCUMENT", payload.householdId, sec.key, q(d.label), "", "", q(d.fileName || "")].join(","));
     }
     const csvBuffer = Buffer.from(csvRows.join("\n"), "utf8");
     const csvStored = await storage.uploadFile({
@@ -69,14 +72,18 @@ export class ManualExportAdapter implements EMoneyAdapter {
       `Household ID: ${payload.householdId}`,
       `Household: ${payload.householdName} (Tier: ${payload.tier})`,
       `Exported (UTC): ${exportedAtUtc}`,
-      `Clients: ${payload.clients.length} | Account statements: ${payload.accounts.length}`,
-      ...payload.accounts.map((a) => `  - ${a.nickname || "Account"}: ${a.tags.join(", ")} (statement: ${a.statementFileName || "n/a"})`),
+      ...summaryLines(payload.summary),
       "",
       "Next Step: Import CSV/JSON into eMoney and invite client to the eMoney client portal."
     ];
+    let pg = page;
     for (const l of lines) {
-      page.drawText(l, { x: 50, y, size: 10, font });
-      y -= 16;
+      if (y < 50) {
+        pg = pdfDoc.addPage([612, 792]);
+        y = 740;
+      }
+      pg.drawText(l.slice(0, 110), { x: 50, y, size: 9, font });
+      y -= 13;
     }
     const pdfStored = await storage.uploadFile({
       householdId: payload.householdId,

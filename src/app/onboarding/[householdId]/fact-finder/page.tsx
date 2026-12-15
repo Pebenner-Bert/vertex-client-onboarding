@@ -1,32 +1,6 @@
-import { buildStatements } from "@/lib/accounts";
-import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { StepTracker } from "@/components/StepTracker";
-import { maskLast4 } from "@/lib/crypto";
-import { FactFinderClient } from "./FactFinderClient";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function FactFinderPage({ params }: { params: { householdId: string } }) {
-  const household = await prisma.household.findUnique({
-    where: { id: params.householdId },
-    include: { stepProgress: true, clients: true, accounts: true, documents: true }
-  });
-  if (!household) return notFound();
-
-  const primary = household.clients.find((c) => c.role === "PRIMARY");
-
-  return (
-    <div>
-      <StepTracker householdId={household.id} currentStep="factFinder" progress={household.stepProgress} />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <FactFinderClient
-          householdId={household.id}
-          initialData={JSON.parse(household.factFinderJson || "{}")}
-          maskedSsn={maskLast4(primary?.ssnLast4, "•••-••-")}
-          statements={buildStatements(household.accounts, household.documents)}
-        />
-      </div>
-    </div>
-  );
+// Old URL kept so earlier links still work.
+export default function OldStep({ params }: { params: { householdId: string } }) {
+  redirect(`/onboarding/${params.householdId}/section/bank`);
 }

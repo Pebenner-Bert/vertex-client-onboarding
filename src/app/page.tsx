@@ -1,4 +1,4 @@
-import { progressPercent } from "@/lib/constants";
+import { computePercent } from "@/lib/progress";
 import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const households = await prisma.household.findMany({
-    include: { stepProgress: true },
+    include: { stepProgress: true, documents: true, accounts: true, clients: true },
     orderBy: { createdAt: "asc" }
   });
 
@@ -23,7 +23,7 @@ export default async function HomePage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {households.map((h) => {
           
-          const pct = progressPercent(h.stepProgress);
+          const pct = computePercent(h);
           return (
             <div key={h.id} className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col justify-between gap-4">
               <div>

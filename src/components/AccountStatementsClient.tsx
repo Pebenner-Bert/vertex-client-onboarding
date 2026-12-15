@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ACCOUNT_TAGS } from "@/lib/account-tags";
 
 export interface StatementItem {
   accountId: string;
@@ -12,9 +11,13 @@ export interface StatementItem {
 
 export function AccountStatementsClient({
   householdId,
+  section,
+  tagOptions,
   initialStatements
 }: {
   householdId: string;
+  section: string;
+  tagOptions: string[];
   initialStatements: StatementItem[];
 }) {
   const router = useRouter();
@@ -38,6 +41,7 @@ export function AccountStatementsClient({
     const fd = new FormData();
     fd.append("file", file);
     fd.append("nickname", nickname);
+    fd.append("section", section);
     tags.forEach((t) => fd.append("tags", t));
     const res = await fetch(`/api/households/${householdId}/accounts`, { method: "POST", body: fd });
     const json = await res.json();
@@ -55,8 +59,8 @@ export function AccountStatementsClient({
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600">
-        For each account, upload a recent statement and tag what kind of account it is. Add as many accounts as you need.
-        No account numbers or balances are typed here; they stay on the statement.
+        For each account, upload a recent statement and tag what kind of account it is. Add as many as you need.
+        Account numbers and balances stay on the statement; don&apos;t type them here.
       </p>
 
       <div data-testid="statement-list" className="divide-y divide-slate-200 border border-slate-200 rounded-md">
@@ -86,7 +90,7 @@ export function AccountStatementsClient({
         <div>
           <div className="text-xs text-slate-600 mb-1">Account type (pick one or more)</div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Account type tags">
-            {ACCOUNT_TAGS.map((t) => {
+            {tagOptions.map((t) => {
               const on = tags.includes(t);
               return (
                 <button

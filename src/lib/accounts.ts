@@ -1,33 +1,49 @@
 import { prisma } from "./prisma";
+import { ALL_SLOTS, sectionForTag } from "./sections";
 
-// Each account = one Account row (tags JSON in accountType, nickname in accountName) plus one Document row
-// holding its statement, linked by docType "account_statement:<accountId>". No schema change: the old
-// institution / balance / account-number / routing columns stay in the table but are no longer written or shown.
+// Statement accounts: one Account row (accountType = JSON {section, tags}, accountName = nickname) plus one
+// Document row with the statement, linked by docType "account_statement:<accountId>".
+// Funding bank accounts: Account rows with isFundingAccount = true, using the existing encrypted
+// accountNumberEncrypted / routingNumberEncrypted columns (last 4 kept in clear). No schema change.
 export const STATEMENT_DOC_PREFIX = "account_statement:";
-
-// Legacy checklist items that an uploaded account statement now covers, so clients aren't asked twice.
-// Rows for these may still exist in the database from earlier seeds; they are hidden and never required.
-export const STATEMENT_COVERED_DOC_TYPES = ["brokerage_statements", "retirement_statements", "bank_statement_or_voided_check"];
 
 export function isStatementDoc(d: { docType: string }): boolean {
   return d.docType.startsWith(STATEMENT_DOC_PREFIX);
 }
 
+export function isSlotDoc(d: { docType: string }): boolean {
+  return ALL_SLOTS.some((s) => s.docType === d.docType);
+}
+
+// Older checklist rows (e.g. brokerage_statements) that no section uses any more are ignored everywhere.
 export function isChecklistDoc(d: { docType: string }): boolean {
-  return !isStatementDoc(d) && !STATEMENT_COVERED_DOC_TYPES.includes(d.docType);
+  return isSlotDoc(d);
+}
+
+export function parseAccountMeta(accountType: string): { section: string; tags: string[] } {
+  try {
+    const v = JSON.parse(accountType);
+    if (Array.isArray(v)) {
+      const tags = v.filter((t) => typeof t === "string");
+      return { section: sectionForTag(tags[0] || "") || "brokerage", tags };
+    }
+    if (v && typeof v === "object") {
+      const tags = Array.isArray(v.tags) ? v.tags.filter((t: unknown) => typeof t === "string") : [];
+      return { section: typeof v.section === "string" ? v.section : sectionForTag(tags[0] || "") || "brokerage", tags };
+    }
+  } catch {
+    /* legacy plain string */
+  }
+  return { section: "", tags: [] };
 }
 
 export function parseTags(accountType: string): string[] {
-  try {
-    const v = JSON.parse(accountType);
-    return Array.isArray(v) ? v.filter((t) => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+  return parseAccountMeta(accountType).tags;
 }
 
 export interface AccountStatement {
   accountId: string;
+  section: string;
   nickname: string;
   tags: string[];
   fileName: string | null;
@@ -35,18 +51,20 @@ export interface AccountStatement {
   uploadedAt: string | null;
 }
 
-export function buildStatements(
-  accounts: { id: string; accountType: string; accountName: string }[],
-  documents: { docType: string; status: string; fileName: string | null; storageRef: string | null; uploadedAt: Date | null }[]
-): AccountStatement[] {
+type AccountLike = { id: string; accountType: string; accountName: string };
+type DocLike = { docType: string; status: string; fileName: string | null; storageRef: string | null; uploadedAt: Date | null };
+
+export function buildStatements(accounts: AccountLike[], documents: DocLike[]): AccountStatement[] {
   const out: AccountStatement[] = [];
   for (const a of accounts) {
     const doc = documents.find((d) => d.docType === STATEMENT_DOC_PREFIX + a.id && d.status !== "missing");
-    if (!doc) continue; // legacy seeded accounts without a statement are not shown
+    if (!doc) continue; // funding accounts and legacy seeded accounts have no statement
+    const meta = parseAccountMeta(a.accountType);
     out.push({
       accountId: a.id,
+      section: meta.section,
       nickname: a.accountName,
-      tags: parseTags(a.accountType),
+      tags: meta.tags,
       fileName: doc.fileName,
       storageRef: doc.storageRef,
       uploadedAt: doc.uploadedAt ? doc.uploadedAt.toISOString() : null
@@ -63,19 +81,34 @@ export async function getStatements(householdId: string): Promise<AccountStateme
   return buildStatements(accounts, documents);
 }
 
-// Documents step is complete when every required checklist item is uploaded AND at least one account
-// statement exists. Statements count toward the documents step, so nothing is requested twice.
-export async function recomputeDocumentsStep(householdId: string): Promise<boolean> {
-  const docs = await prisma.document.findMany({ where: { householdId } });
-  const requiredDone = docs
-    .filter((d) => isChecklistDoc(d) && d.required)
-    .every((d) => d.status === "uploaded" || d.status === "accepted");
-  const statementCount = docs.filter((d) => isStatementDoc(d) && d.status !== "missing").length;
-  const done = requiredDone && statementCount > 0;
-  await prisma.stepProgress.upsert({
-    where: { householdId_step: { householdId, step: "documents" } },
-    update: { status: done ? "complete" : "in_progress", completedAt: done ? new Date() : null },
-    create: { householdId, step: "documents", status: done ? "complete" : "in_progress", completedAt: done ? new Date() : null }
-  });
-  return done;
+export interface FundingAccountView {
+  id: string;
+  bankName: string;
+  namesOnAccount: string;
+  kind: "checking" | "savings" | "";
+  routingMasked: string | null;
+  accountMasked: string | null;
+}
+
+export function fundingKind(accountType: string): "checking" | "savings" | "" {
+  if (accountType === "FUNDING:savings") return "savings";
+  if (accountType === "FUNDING:checking" || accountType === "BANK") return "checking";
+  return "";
+}
+
+// Only masked values ever leave the server.
+export function buildFundingAccounts(
+  accounts: { id: string; isFundingAccount: boolean; accountType: string; institution: string; accountName: string; routingNumberLast4: string | null; accountNumberLast4: string | null }[]
+): FundingAccountView[] {
+  return accounts
+    .filter((a) => a.isFundingAccount)
+    .slice(0, 2)
+    .map((a) => ({
+      id: a.id,
+      bankName: a.institution,
+      namesOnAccount: a.accountName,
+      kind: fundingKind(a.accountType),
+      routingMasked: a.routingNumberLast4 ? `•••••${a.routingNumberLast4}` : null,
+      accountMasked: a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : null
+    }));
 }

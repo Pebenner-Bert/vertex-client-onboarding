@@ -57,13 +57,18 @@ export class DemoSigner implements ESignProvider {
       `IP Address: ${req.ipAddress}`,
       "",
       "--- Summary (Sensitive Fields Masked) ---",
-      ...req.summaryLines.slice(0, 32)
+      ...req.summaryLines
     ];
 
+    let pg = page;
     for (const line of lines) {
-      if (y < 60) break;
-      page.drawText(line.slice(0, 90), { x: 50, y, size: 10, font, color: rgb(0.15, 0.15, 0.15) });
-      y -= 16;
+      if (y < 60) {
+        pg = pdfDoc.addPage([612, 792]);
+        pg.drawText("DEMO - NOT A SIGNED DOCUMENT", { x: 50, y: 750, size: 10, font: bold, color: rgb(0.75, 0.1, 0.1) });
+        y = 720;
+      }
+      pg.drawText(line.slice(0, 105), { x: 50, y, size: 9, font, color: rgb(0.15, 0.15, 0.15) });
+      y -= 13;
     }
 
     const pdfBytes = await pdfDoc.save();
