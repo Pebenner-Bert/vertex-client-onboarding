@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Vertex Style Guide v0.1 Official Palette */
+  --brand-primary: #00234e;       /* Dark Blue (Pantone 655 C) */
+  --brand-accent: #52816f;        /* Light Green (Pantone 625 C) */
+  --brand-dark-green: #4c5954;    /* Dark Green */
+  --brand-clay: #484852;          /* Clay */
+  --brand-beige: #d3cbc2;         /* Beige */
+
+  /* Vertex Style Guide v0.1 Typography (self-hosted fonts can be dropped in /public/fonts; no external scripts) */
+  --brand-heading-font: "FreightBig Pro", Georgia, "Times New Roman", serif;
+  --brand-font: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  font-family: var(--brand-font);
+  background-color: #f8fafc;
+  color: #00234e;
+}
+
+h1, h2, h3 {
+  font-family: var(--brand-heading-font);
+}

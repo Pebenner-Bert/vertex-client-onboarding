@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Local development uses SQLite. For Vercel / production, switch provider to "postgresql".
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Household {
+  id                  String            @id @default(cuid())
+  displayName         String
+  tier                String            // "PLANNING" | "SIMPLE"
+  questionnaireJson   String            @default("{}")
+  factFinderJson      String            @default("{}")
+  handoffCompletedAt  DateTime?
+  retentionUntil      DateTime
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  clients             Client[]
+  children            Child[]
+  beneficiaries       Beneficiary[]
+  accounts            Account[]
+  liabilities         Liability[]
+  insurancePolicies   InsurancePolicy[]
+  documents           Document[]
+  stepProgress        StepProgress[]
+  auditEvents         AuditEvent[]
+}
+
+model Client {
+  id                String    @id @default(cuid())
+  householdId       String
+  role              String    // "PRIMARY" | "SPOUSE"
+  firstName         String
+  lastName          String
+  dob               String?
+  email             String?
+  phone             String?
+  address           String?
+  employer          String?
+  ssnEncrypted      String?
+  ssnLast4          String?
+  idType            String?
+  idNumberEncrypted String?
+  idNumberLast4     String?
+  idIssuingState    String?
+  idExpiry          String?
+  kycStatus         String    @default("not_started")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  household         Household @relation(fields: [householdId], references: [id])
+}
+
+model Child {
+  id          String    @id @default(cuid())
+  householdId String
+  fullName    String
+  dob         String?
+  dependent   Boolean   @default(true)
+  household   Household @relation(fields: [householdId], references: [id])
+}
+
+model Beneficiary {
+  id           String    @id @default(cuid())
+  householdId  String
+  fullName     String
+  relationship String
+  percentage   Float
+  ssnEncrypted String?
+  ssnLast4     String?
+  household    Household @relation(fields: [householdId], references: [id])
+}
+
+model Account {
+  id                      String    @id @default(cuid())
+  householdId             String
+  accountType             String    // "BROKERAGE" | "QUALIFIED" | "BANK"
+  institution             String
+  accountName             String
+  balanceEstimate         Float     @default(0)
+  accountNumberEncrypted  String?
+  accountNumberLast4      String?
+  routingNumberEncrypted  String?
+  routingNumberLast4      String?
+  isFundingAccount        Boolean   @default(false)
+  household               Household @relation(fields: [householdId], references: [id])
+}
+
+model Liability {
+  id            String    @id @default(cuid())
+  householdId   String
+  liabilityType String
+  lender        String
+  balance       Float     @default(0)
+  interestRate  Float?
+  household     Household @relation(fields: [householdId], references: [id])
+}
+
+model InsurancePolicy {
+  id          String    @id @default(cuid())
+  householdId String
+  policyType  String
+  carrier     String
+  coverage    Float     @default(0)
+  household   Household @relation(fields: [householdId], references: [id])
+}
+
+model Document {
+  id             String    @id @default(cuid())
+  householdId    String
+  docType        String
+  label          String
+  required       Boolean   @default(true)
+  status         String    @default("missing") // "missing" | "uploaded" | "accepted" | "rejected"
+  fileName       String?
+  mimeType       String?
+  sizeBytes      Int?
+  storageRef     String?   // Box file ID or local mock ref
+  sha256         String?
+  uploadedAt     DateTime?
+  retentionUntil DateTime
+  household      Household @relation(fields: [householdId], references: [id])
+
+  @@unique([householdId, docType])
+}
+
+model StepProgress {
+  id          String    @id @default(cuid())
+  householdId String
+  step        String    // welcome | questionnaire | factFinder | documents | identity | reviewSign | handoff
+  status      String    @default("not_started") // not_started | in_progress | complete
+  completedAt DateTime?
+  household   Household @relation(fields: [householdId], references: [id])
+
+  @@unique([householdId, step])
+}
+
+model AuditEvent {
+  id             String    @id @default(cuid())
+  timestampUtc   DateTime  @default(now())
+  actor          String    // "client" | "staff" | "system"
+  householdId    String?
+  action         String
+  step           String?
+  detailsJson    String    @default("{}") // Never store raw sensitive values
+  prevHash       String
+  eventHash      String
+  retentionUntil DateTime
+
+  household      Household? @relation(fields: [householdId], references: [id])
+}
