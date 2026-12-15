@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Vertex Client Onboarding",
-  description: "Client onboarding portal for Vertex Planning Partners"
+  description: "Demo onboarding site for Vertex Planning Partners (example data only)"
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

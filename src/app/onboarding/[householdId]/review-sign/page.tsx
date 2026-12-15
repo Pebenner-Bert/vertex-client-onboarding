@@ -1,3 +1,4 @@
+import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -22,12 +23,12 @@ export default async function ReviewSignPage({ params }: { params: { householdId
           <h1 className="text-xl font-bold text-brand-primary">Review Your Information</h1>
           <div className="space-y-3 text-sm">
             <div className="flex items-center justify-between border-b pb-2">
-              <span className="font-semibold">Clients (Sensitive Fields Masked)</span>
+              <span className="font-semibold">Clients (example data, masked on screen)</span>
               <Link href={`/onboarding/${household.id}/identity`} className="text-brand-primary underline text-xs">Edit</Link>
             </div>
             {household.clients.map((c) => (
               <p key={c.id} className="text-slate-700">
-                {c.role}: {c.firstName} {c.lastName} | SSN: {maskLast4(c.ssnLast4, "•••-••-")} | ID: {maskLast4(c.idNumberLast4)}
+                {c.role}: {c.firstName} {c.lastName}<ExampleTag /> | SSN: {maskLast4(c.ssnLast4, "•••-••-")}<ExampleTag /> | ID: {maskLast4(c.idNumberLast4)}{c.idNumberLast4 ? <ExampleTag /> : null}
               </p>
             ))}
 
@@ -37,7 +38,7 @@ export default async function ReviewSignPage({ params }: { params: { householdId
             </div>
             {household.accounts.map((a) => (
               <p key={a.id} className="text-slate-700">
-                {a.accountType}: {a.institution} – {a.accountName} ({maskLast4(a.accountNumberLast4)})
+                {a.accountType}: {a.institution} – {a.accountName} ({maskLast4(a.accountNumberLast4)})<ExampleTag />
               </p>
             ))}
 

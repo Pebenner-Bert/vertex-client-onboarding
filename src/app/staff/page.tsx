@@ -1,3 +1,4 @@
+import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -43,7 +44,7 @@ export default async function StaffDashboardPage() {
                 <tr key={h.id}>
                   <td className="px-4 py-3 font-medium">
                     <Link href={`/onboarding/${h.id}/welcome`} className="text-brand-primary underline">
-                      {h.displayName}
+                      {h.displayName}<ExampleTag />
                     </Link>
                   </td>
                   <td className="px-4 py-3">{h.tier}</td>

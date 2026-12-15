@@ -1,3 +1,4 @@
+import { stripSsnLikeObject } from "@/lib/sanitize";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { encryptField, getLast4 } from "@/lib/crypto";
@@ -47,15 +48,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     delete sanitized.fundingRoutingNumber;
   }
 
-  // Beneficiary SSNs are never collected or stored (CCO decision pending). Drop any SSN-like key other
-  // than primarySsn (already encrypted above) so nothing sensitive lands in factFinderJson.
-  for (const key of Object.keys(sanitized)) {
-    if (/ssn|social/i.test(key)) delete sanitized[key];
-  }
+  // Beneficiary SSNs are never collected or stored. Recursively drop SSN-like keys/values (nested objects and
+  // arrays too) so nothing sensitive lands in factFinderJson; primarySsn was already encrypted above.
+  const cleaned = stripSsnLikeObject(sanitized);
 
   await prisma.household.update({
     where: { id: params.id },
-    data: { factFinderJson: JSON.stringify(sanitized) }
+    data: { factFinderJson: JSON.stringify(cleaned) }
   });
 
   await prisma.stepProgress.upsert({

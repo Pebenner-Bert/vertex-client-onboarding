@@ -59,7 +59,7 @@ export function DocumentsClient({
     setDocs((prev) =>
       prev.map((d) => (d.docType === docType ? { ...d, status: "uploaded", fileName: file.name } : d))
     );
-    setMessage(`Uploaded ${file.name} securely.`);
+    setMessage(`Uploaded ${file.name} to demo mock storage.`);
     router.refresh();
   }
 

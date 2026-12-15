@@ -31,7 +31,7 @@ async function seedHousehold(params: {
             dob: "1978-04-15",
             email: params.primary.email,
             phone: "555-010-0101",
-            address: "100 Example Way, Avon, OH 44011",
+            address: "100 Example Street, Example City, OH 00000",
             employer: "Example Manufacturing Co.",
             ssnEncrypted: encryptField(params.primary.ssn),
             ssnLast4: getLast4(params.primary.ssn)
@@ -45,7 +45,7 @@ async function seedHousehold(params: {
                   dob: "1980-09-22",
                   email: params.spouse.email,
                   phone: "555-010-0102",
-                  address: "100 Example Way, Avon, OH 44011",
+                  address: "100 Example Street, Example City, OH 00000",
                   employer: "Example Health Group",
                   ssnEncrypted: encryptField(params.spouse.ssn),
                   ssnLast4: getLast4(params.spouse.ssn)

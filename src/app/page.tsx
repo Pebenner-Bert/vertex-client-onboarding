@@ -1,3 +1,4 @@
+import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
@@ -12,7 +13,7 @@ export default async function HomePage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-primary">Vertex Client Onboarding</h1>
+        <h1 className="text-2xl font-bold text-brand-primary">Vertex Client Onboarding (Demo)</h1>
         <p className="mt-2 text-slate-700">
           Select a seeded demo household below to walk through the 7-step client onboarding flow.
         </p>
@@ -28,7 +29,7 @@ export default async function HomePage() {
                 <span className="inline-block text-xs font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-brand-primary">
                   {h.tier} Tier
                 </span>
-                <h2 className="mt-2 text-lg font-semibold text-slate-900">{h.displayName}</h2>
+                <h2 className="mt-2 text-lg font-semibold text-slate-900">{h.displayName}<ExampleTag /></h2>
                 <p className="text-sm text-slate-600 mt-1">Progress: {pct}% complete</p>
               </div>
               <Link

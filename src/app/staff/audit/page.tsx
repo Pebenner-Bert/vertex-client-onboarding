@@ -33,7 +33,7 @@ export default async function StaffAuditPage({
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-brand-primary">Append-Only Audit Trail</h1>
+          <h1 className="text-2xl font-bold text-brand-primary">Audit Trail (Hash-Chained, Demo)</h1>
           <p className="text-xs text-slate-600 mt-1">
             Hash Chain Integrity:{" "}
             <strong className={chainStatus.valid ? "text-emerald-700" : "text-red-700"}>

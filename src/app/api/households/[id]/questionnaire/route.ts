@@ -1,10 +1,13 @@
+import { stripSsnLikeObject } from "@/lib/sanitize";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { writeAuditEvent } from "@/lib/audit";
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const body = await req.json();
-  const { answers, complete } = body;
+  const { complete } = body;
+  // Never store SSN-like keys or values from free-form answers (recursive).
+  const answers = stripSsnLikeObject(body.answers);
 
   await prisma.household.update({
     where: { id: params.id },

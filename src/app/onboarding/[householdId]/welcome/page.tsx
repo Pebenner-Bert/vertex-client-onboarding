@@ -1,3 +1,4 @@
+import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -51,9 +52,9 @@ export default async function WelcomePage({ params }: { params: { householdId: s
               <span>0:15</span>
             </div>
           </div>
-          <h1 className="mt-5 text-2xl font-bold text-brand-primary">Welcome, {household.displayName}</h1>
+          <h1 className="mt-5 text-2xl font-bold text-brand-primary">Welcome, {household.displayName}<ExampleTag /></h1>
           <p className="mt-2 text-slate-700 text-sm">
-            This secure portal guides you through onboarding step by step. Your progress saves automatically so you can pause and return anytime.
+            This demo onboarding site walks you through each step with example data. Your progress saves automatically so you can pause and return anytime.
           </p>
         </div>
 

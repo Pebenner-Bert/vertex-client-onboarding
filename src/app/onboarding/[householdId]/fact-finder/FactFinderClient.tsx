@@ -1,4 +1,5 @@
 "use client";
+import { ExampleTag } from "@/components/ExampleTag";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -65,7 +66,7 @@ export function FactFinderClient({
       {screen === 0 && (
         <section className="space-y-4">
           <h1 className="text-xl font-bold text-brand-primary">Household &amp; Income</h1>
-          <p className="text-xs text-slate-600">Primary SSN on file (masked): <strong>{maskedSsn}</strong></p>
+          <p className="text-xs text-slate-600">Primary SSN on file (masked): <strong>{maskedSsn}</strong><ExampleTag /></p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input type="text" placeholder="Employer" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.employer || "")} onChange={(e) => updateField("employer", e.target.value)} onBlur={() => save(data)} />
             <input type="text" placeholder="Annual Household Income Estimate" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.annualIncome || "")} onChange={(e) => updateField("annualIncome", e.target.value)} onBlur={() => save(data)} />
@@ -77,11 +78,11 @@ export function FactFinderClient({
         <section className="space-y-4">
           <h1 className="text-xl font-bold text-brand-primary">Funding Bank &amp; Beneficiaries</h1>
           <p className="text-xs text-slate-600">
-            Funding Account: <strong>{maskedFundingAcct}</strong> | Routing: <strong>{maskedRouting}</strong>
+            Funding Account: <strong>{maskedFundingAcct}</strong><ExampleTag /> | Routing: <strong>{maskedRouting}</strong><ExampleTag />
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input type="text" placeholder="Primary Beneficiary Name & Relationship" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.beneficiarySummary || "")} onChange={(e) => updateField("beneficiarySummary", e.target.value)} onBlur={() => save(data)} />
-            <p className="text-xs text-slate-600 sm:col-span-2">Beneficiary Social Security numbers are not collected in this portal.</p>
+            <p className="text-xs text-slate-600 sm:col-span-2">Beneficiary Social Security numbers are not collected in this demo.</p>
             <input type="text" placeholder="Tax Preparer Name & Contact" className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2" value={String(data.taxPreparer || "")} onChange={(e) => updateField("taxPreparer", e.target.value)} onBlur={() => save(data)} />
           </div>
         </section>
