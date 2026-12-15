@@ -39,7 +39,7 @@ export function ReviewSignClient({ householdId }: { householdId: string }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={`cursor-pointer rounded-md border p-3 text-sm ${signingMethod === "docusign" ? "border-brand-primary bg-slate-50 font-semibold" : "border-slate-200"}`}>
           <input type="radio" name="signingMethod" value="docusign" checked={signingMethod === "docusign"} onChange={() => setSigningMethod("docusign")} className="mr-2" />
-          Sign Advisory Agreement via DocuSign
+          DocuSign (not connected in demo; DemoSigner is used)
           <p className="text-xs font-normal text-slate-600 mt-1">Production option (uses DemoSigner fallback while DEMO_MODE=true).</p>
         </label>
         <label className={`cursor-pointer rounded-md border p-3 text-sm ${signingMethod === "demo" ? "border-brand-primary bg-slate-50 font-semibold" : "border-slate-200"}`}>

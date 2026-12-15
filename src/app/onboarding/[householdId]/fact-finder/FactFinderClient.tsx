@@ -15,14 +15,12 @@ export function FactFinderClient({
   maskedSsn,
   maskedFundingAcct,
   maskedRouting,
-  maskedBeneficiarySsn
 }: {
   householdId: string;
   initialData: Record<string, string | boolean>;
   maskedSsn: string;
   maskedFundingAcct: string;
   maskedRouting: string;
-  maskedBeneficiarySsn: string;
 }) {
   const router = useRouter();
   const [data, setData] = useState<Record<string, string | boolean>>(initialData);
@@ -79,11 +77,11 @@ export function FactFinderClient({
         <section className="space-y-4">
           <h1 className="text-xl font-bold text-brand-primary">Funding Bank &amp; Beneficiaries</h1>
           <p className="text-xs text-slate-600">
-            Funding Account: <strong>{maskedFundingAcct}</strong> | Routing: <strong>{maskedRouting}</strong> | Primary Beneficiary SSN: <strong>{maskedBeneficiarySsn}</strong>
+            Funding Account: <strong>{maskedFundingAcct}</strong> | Routing: <strong>{maskedRouting}</strong>
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input type="text" placeholder="Primary Beneficiary Name & Relationship" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.beneficiarySummary || "")} onChange={(e) => updateField("beneficiarySummary", e.target.value)} onBlur={() => save(data)} />
-            <input type="password" placeholder="Beneficiary SSN (encrypted on save)" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.beneficiarySsn || "")} onChange={(e) => updateField("beneficiarySsn", e.target.value)} onBlur={() => save(data)} />
+            <p className="text-xs text-slate-600 sm:col-span-2">Beneficiary Social Security numbers are not collected in this portal.</p>
             <input type="text" placeholder="Tax Preparer Name & Contact" className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2" value={String(data.taxPreparer || "")} onChange={(e) => updateField("taxPreparer", e.target.value)} onBlur={() => save(data)} />
           </div>
         </section>

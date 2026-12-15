@@ -45,6 +45,9 @@ export async function writeAuditEvent(input: WriteAuditInput) {
   const retentionUntil = getRetentionUntil(timestampUtc);
 
   return prisma.$transaction(async (tx) => {
+    // Serialize writers so concurrent requests cannot fork the hash chain (Postgres advisory lock,
+    // released automatically at the end of this transaction).
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(204211)`;
     const latest = await tx.auditEvent.findFirst({
       orderBy: [{ timestampUtc: "desc" }, { id: "desc" }],
       select: { eventHash: true }
