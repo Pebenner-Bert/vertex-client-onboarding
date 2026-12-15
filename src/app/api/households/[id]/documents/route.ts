@@ -1,3 +1,4 @@
+import { recomputeDocumentsStep, isChecklistDoc } from "@/lib/accounts";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStorageAdapter } from "@/lib/adapters/storage";
@@ -25,7 +26,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const existing = await prisma.document.findUnique({
     where: { householdId_docType: { householdId: params.id, docType } }
   });
-  if (!existing) {
+  if (!existing || !isChecklistDoc(existing)) {
     return NextResponse.json({ error: "Unknown document checklist item." }, { status: 404 });
   }
 
@@ -60,25 +61,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     details: { docType, provider: stored.provider, sizeBytes: file.size, sha256: hash }
   });
 
-  // Mark documents step complete if all required docs are uploaded/accepted
-  const requiredDocs = await prisma.document.findMany({
-    where: { householdId: params.id, required: true }
-  });
-  const allRequiredDone = requiredDocs.every((d) => d.status === "uploaded" || d.status === "accepted");
-
-  await prisma.stepProgress.upsert({
-    where: { householdId_step: { householdId: params.id, step: "documents" } },
-    update: {
-      status: allRequiredDone ? "complete" : "in_progress",
-      completedAt: allRequiredDone ? new Date() : null
-    },
-    create: {
-      householdId: params.id,
-      step: "documents",
-      status: allRequiredDone ? "complete" : "in_progress",
-      completedAt: allRequiredDone ? new Date() : null
-    }
-  });
+  // Documents step: required checklist items + at least one account statement (from the Fact Finder).
+  await recomputeDocumentsStep(params.id);
 
   return NextResponse.json({ ok: true, document: updated });
 }

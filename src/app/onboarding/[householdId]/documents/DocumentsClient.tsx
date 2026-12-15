@@ -13,10 +13,12 @@ interface DocItem {
 
 export function DocumentsClient({
   householdId,
-  initialDocs
+  initialDocs,
+  statementCount
 }: {
   householdId: string;
   initialDocs: DocItem[];
+  statementCount: number;
 }) {
   const router = useRouter();
   const [docs, setDocs] = useState<DocItem[]>(initialDocs);
@@ -25,20 +27,16 @@ export function DocumentsClient({
 
   const groups = [
     {
-      title: "Investment & Retirement Statements",
-      items: docs.filter((d) => ["brokerage_statements", "retirement_statements"].includes(d.docType))
-    },
-    {
       title: "Income & Tax Documents",
       items: docs.filter((d) => ["pay_stubs", "tax_returns_2yr"].includes(d.docType))
     },
     {
-      title: "Banking, Insurance & Estate (Optional)",
-      items: docs.filter((d) => !["brokerage_statements", "retirement_statements", "pay_stubs", "tax_returns_2yr"].includes(d.docType))
+      title: "Insurance & Estate (Optional)",
+      items: docs.filter((d) => !["pay_stubs", "tax_returns_2yr"].includes(d.docType))
     }
   ].filter((g) => g.items.length > 0);
 
-  const currentGroup = groups[groupIdx] || groups[0];
+  const currentGroup = groups[groupIdx] || groups[0] || { title: "Documents", items: [] as DocItem[] };
 
   async function handleUpload(docType: string, file: File | null) {
     if (!file) return;
@@ -64,7 +62,7 @@ export function DocumentsClient({
   }
 
   function handleNext() {
-    if (groupIdx < groups.length - 1) {
+    if (groups.length > 0 && groupIdx < groups.length - 1) {
       setGroupIdx(groupIdx + 1);
       setMessage("");
     } else {
@@ -74,10 +72,20 @@ export function DocumentsClient({
 
   return (
     <div className="bg-white border border-slate-200 rounded-lg p-6 space-y-5">
+      <div data-testid="statements-summary" className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+        <span className="font-semibold">Account statements:</span> {statementCount} added in the Fact Finder.{" "}
+        {statementCount > 0
+          ? "They count toward your documents, so they aren't requested again here."
+          : <>At least one is needed. <a className="text-brand-primary underline" href={`/onboarding/${householdId}/fact-finder`}>Add statements in the Fact Finder</a>.</>}
+      </div>
+      {groups.length === 0 ? (
+        <p className="text-sm text-slate-600">No other documents are needed for this household.</p>
+      ) : (
       <div className="text-xs text-slate-600">
         Document Group {groupIdx + 1} of {groups.length}
       </div>
-      <div>
+      )}
+      <div className={groups.length === 0 ? "hidden" : ""}>
         <h1 className="text-xl font-bold text-brand-primary">{currentGroup.title}</h1>
         <p className="text-sm text-slate-600 mt-1">
           Accepted formats: PDF, JPG, PNG up to 20 MB. Upload what you have now—you can always replace files later.
@@ -85,7 +93,7 @@ export function DocumentsClient({
         {message && <p className="mt-2 text-sm text-brand-primary font-medium">{message}</p>}
       </div>
 
-      <div className="divide-y divide-slate-200 border border-slate-200 rounded-md">
+      <div className={groups.length === 0 ? "hidden" : "divide-y divide-slate-200 border border-slate-200 rounded-md"}>
         {currentGroup.items.map((d) => (
           <div key={d.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -130,7 +138,7 @@ export function DocumentsClient({
           onClick={handleNext}
           className="rounded-md bg-brand-primary text-white px-5 py-2 text-sm font-semibold hover:opacity-90"
         >
-          {groupIdx === groups.length - 1 ? "Continue to Identity" : "Next Document Group"}
+          {groupIdx >= groups.length - 1 ? "Continue to Identity" : "Next Document Group"}
         </button>
       </div>
     </div>

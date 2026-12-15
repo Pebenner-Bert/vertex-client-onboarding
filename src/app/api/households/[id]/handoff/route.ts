@@ -1,3 +1,4 @@
+import { buildStatements } from "@/lib/accounts";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getEMoneyAdapter } from "@/lib/adapters/emoney";
@@ -6,7 +7,7 @@ import { writeAuditEvent } from "@/lib/audit";
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
   const household = await prisma.household.findUnique({
     where: { id: params.id },
-    include: { clients: true, accounts: true }
+    include: { clients: true, accounts: true, documents: true }
   });
   if (!household) {
     return NextResponse.json({ error: "Household not found." }, { status: 404 });
@@ -24,12 +25,11 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
       dob: c.dob,
       email: c.email
     })),
-    accounts: household.accounts.map((a) => ({
-      type: a.accountType,
-      institution: a.institution,
-      name: a.accountName,
-      balanceEstimate: a.balanceEstimate,
-      last4: a.accountNumberLast4
+    accounts: buildStatements(household.accounts, household.documents).map((st) => ({
+      nickname: st.nickname,
+      tags: st.tags,
+      statementFileName: st.fileName,
+      statementStorageRef: st.storageRef
     }))
   });
 

@@ -1,6 +1,5 @@
 export type OnboardingStepKey =
   | "welcome"
-  | "questionnaire"
   | "factFinder"
   | "documents"
   | "identity"
@@ -9,13 +8,23 @@ export type OnboardingStepKey =
 
 export const ONBOARDING_STEPS: { key: OnboardingStepKey; slug: string; label: string }[] = [
   { key: "welcome", slug: "welcome", label: "Welcome" },
-  { key: "questionnaire", slug: "questionnaire", label: "Questionnaire" },
   { key: "factFinder", slug: "fact-finder", label: "Fact Finder" },
   { key: "documents", slug: "documents", label: "Document Uploads" },
   { key: "identity", slug: "identity", label: "Identity" },
   { key: "reviewSign", slug: "review-sign", label: "Review & Sign" },
   { key: "handoff", slug: "handoff", label: "Complete" }
 ];
+
+// Count completed steps among the CURRENT step list only. Older rows (e.g. the removed
+// "questionnaire" step) may still exist in the database and must not affect progress.
+export function countCompletedSteps(progress: { step: string; status: string }[]): number {
+  const keys = new Set<string>(ONBOARDING_STEPS.map((s) => s.key));
+  return progress.filter((p) => keys.has(p.step) && p.status === "complete").length;
+}
+
+export function progressPercent(progress: { step: string; status: string }[]): number {
+  return Math.round((countCompletedSteps(progress) / ONBOARDING_STEPS.length) * 100);
+}
 
 export type OnboardingTier = "PLANNING" | "SIMPLE";
 
@@ -27,16 +36,9 @@ export interface ChecklistItemSpec {
 }
 
 export function getChecklistForTier(tier: OnboardingTier): ChecklistItemSpec[] {
-  const base: ChecklistItemSpec[] = [
-    { docType: "brokerage_statements", label: "Recent Brokerage Statements", required: true },
-    { docType: "retirement_statements", label: "401(k) / IRA Statements", required: true },
-    {
-      docType: "bank_statement_or_voided_check",
-      label: "Bank Statement or Voided Check",
-      required: false,
-      note: "Recommended, not required"
-    }
-  ];
+  // Brokerage, retirement and bank statements are collected per account in the Fact Finder
+  // (statement upload + account-type tags), so they are not requested again here.
+  const base: ChecklistItemSpec[] = [];
 
   if (tier === "SIMPLE") {
     return base;

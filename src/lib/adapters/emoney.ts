@@ -6,7 +6,8 @@ export interface EMoneyExportPayload {
   householdName: string;
   tier: string;
   clients: { role: string; firstName: string; lastName: string; dob: string | null; email: string | null }[];
-  accounts: { type: string; institution: string; name: string; balanceEstimate: number; last4: string | null }[];
+  // One entry per uploaded account statement: nickname + account-type tags (no numbers or balances).
+  accounts: { nickname: string; tags: string[]; statementFileName: string | null; statementStorageRef: string | null }[];
 }
 
 export interface EMoneyHandoffResult {
@@ -34,14 +35,14 @@ export class ManualExportAdapter implements EMoneyAdapter {
     });
 
     const csvRows = [
-      ["RecordType", "HouseholdId", "Name", "SubType", "Institution", "BalanceEstimate", "MaskedLast4"].join(",")
+      ["RecordType", "HouseholdId", "Name", "Role", "AccountTags", "StatementFile"].join(",")
     ];
     for (const c of payload.clients) {
-      csvRows.push(["CLIENT", payload.householdId, `"${c.firstName} ${c.lastName}"`, c.role, "", "", ""].join(","));
+      csvRows.push(["CLIENT", payload.householdId, `"${c.firstName} ${c.lastName}"`, c.role, "", ""].join(","));
     }
     for (const a of payload.accounts) {
       csvRows.push(
-        ["ACCOUNT", payload.householdId, `"${a.name}"`, a.type, `"${a.institution}"`, String(a.balanceEstimate), a.last4 || ""].join(",")
+        ["ACCOUNT", payload.householdId, `"${(a.nickname || "Account").replace(/"/g, "'")}"`, "", `"${a.tags.join("; ")}"`, `"${a.statementFileName || ""}"`].join(",")
       );
     }
     const csvBuffer = Buffer.from(csvRows.join("\n"), "utf8");
@@ -68,7 +69,8 @@ export class ManualExportAdapter implements EMoneyAdapter {
       `Household ID: ${payload.householdId}`,
       `Household: ${payload.householdName} (Tier: ${payload.tier})`,
       `Exported (UTC): ${exportedAtUtc}`,
-      `Clients: ${payload.clients.length} | Accounts: ${payload.accounts.length}`,
+      `Clients: ${payload.clients.length} | Account statements: ${payload.accounts.length}`,
+      ...payload.accounts.map((a) => `  - ${a.nickname || "Account"}: ${a.tags.join(", ")} (statement: ${a.statementFileName || "n/a"})`),
       "",
       "Next Step: Import CSV/JSON into eMoney and invite client to the eMoney client portal."
     ];

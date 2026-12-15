@@ -1,3 +1,4 @@
+import { buildStatements, isChecklistDoc } from "@/lib/accounts";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
@@ -25,10 +26,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     ...household.clients.map(
       (c) => `${c.role}: ${c.firstName} ${c.lastName} | SSN: ${maskLast4(c.ssnLast4, "•••-••-")} | ID: ${maskLast4(c.idNumberLast4)}`
     ),
-    ...household.accounts.map(
-      (a) => `Account (${a.accountType}): ${a.institution} - ${a.accountName} (${maskLast4(a.accountNumberLast4)})`
+    ...buildStatements(household.accounts, household.documents).map(
+      (st) => `Account: ${st.nickname || "Account"} | Tags: ${st.tags.join(", ")} | Statement: ${st.fileName}`
     ),
-    `Documents Uploaded: ${household.documents.filter((d) => d.status !== "missing").length} / ${household.documents.length}`
+    `Other Documents Uploaded: ${household.documents.filter((d) => isChecklistDoc(d) && d.status !== "missing").length} / ${household.documents.filter(isChecklistDoc).length}`
   ];
 
   const signer = getESignProvider();

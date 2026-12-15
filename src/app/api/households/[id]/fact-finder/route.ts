@@ -1,3 +1,4 @@
+import { getStatements } from "@/lib/accounts";
 import { stripSsnLikeObject } from "@/lib/sanitize";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -25,27 +26,14 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     delete sanitized.primarySsn;
   }
 
-  if (typeof sanitized.fundingAccountNumber === "string" && sanitized.fundingAccountNumber.trim()) {
-    const funding = await prisma.account.findFirst({
-      where: { householdId: params.id, isFundingAccount: true }
-    });
-    if (funding) {
-      await prisma.account.update({
-        where: { id: funding.id },
-        data: {
-          accountNumberEncrypted: encryptField(sanitized.fundingAccountNumber.trim()),
-          accountNumberLast4: getLast4(sanitized.fundingAccountNumber.trim()),
-          ...(sanitized.fundingRoutingNumber
-            ? {
-                routingNumberEncrypted: encryptField(String(sanitized.fundingRoutingNumber).trim()),
-                routingNumberLast4: getLast4(String(sanitized.fundingRoutingNumber).trim())
-              }
-            : {})
-        }
-      });
-    }
-    delete sanitized.fundingAccountNumber;
-    delete sanitized.fundingRoutingNumber;
+  // Accounts are entered as uploaded statements + tags (see /accounts). Typed account/routing numbers,
+  // balances and institutions are no longer accepted; drop them if an old client sends them.
+  for (const k of ["fundingAccountNumber", "fundingRoutingNumber", "accountNumber", "routingNumber", "balance", "institution"]) {
+    delete sanitized[k];
+  }
+
+  if (complete && (await getStatements(params.id)).length === 0) {
+    return NextResponse.json({ error: "Add at least one account statement before finishing the Fact Finder." }, { status: 400 });
   }
 
   // Beneficiary SSNs are never collected or stored. Recursively drop SSN-like keys/values (nested objects and

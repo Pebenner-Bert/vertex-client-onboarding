@@ -1,3 +1,4 @@
+import { buildStatements } from "@/lib/accounts";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { StepTracker } from "@/components/StepTracker";
@@ -9,12 +10,11 @@ export const dynamic = "force-dynamic";
 export default async function FactFinderPage({ params }: { params: { householdId: string } }) {
   const household = await prisma.household.findUnique({
     where: { id: params.householdId },
-    include: { stepProgress: true, clients: true, accounts: true }
+    include: { stepProgress: true, clients: true, accounts: true, documents: true }
   });
   if (!household) return notFound();
 
   const primary = household.clients.find((c) => c.role === "PRIMARY");
-  const funding = household.accounts.find((a) => a.isFundingAccount);
 
   return (
     <div>
@@ -24,8 +24,7 @@ export default async function FactFinderPage({ params }: { params: { householdId
           householdId={household.id}
           initialData={JSON.parse(household.factFinderJson || "{}")}
           maskedSsn={maskLast4(primary?.ssnLast4, "•••-••-")}
-          maskedFundingAcct={maskLast4(funding?.accountNumberLast4)}
-          maskedRouting={maskLast4(funding?.routingNumberLast4)}
+          statements={buildStatements(household.accounts, household.documents)}
         />
       </div>
     </div>

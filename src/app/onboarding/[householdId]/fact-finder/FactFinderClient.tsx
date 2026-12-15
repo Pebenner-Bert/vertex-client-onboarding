@@ -2,10 +2,11 @@
 import { ExampleTag } from "@/components/ExampleTag";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AccountStatementsClient, type StatementItem } from "./AccountStatementsClient";
 
 const SCREENS = [
-  "Household & Income",
-  "Funding Bank & Beneficiaries",
+  "Household, Contact & Income",
+  "Accounts & Statements",
   "Estate & Insurance",
   "Business Ownership"
 ];
@@ -14,31 +15,38 @@ export function FactFinderClient({
   householdId,
   initialData,
   maskedSsn,
-  maskedFundingAcct,
-  maskedRouting,
+  statements,
 }: {
   householdId: string;
   initialData: Record<string, string | boolean>;
   maskedSsn: string;
-  maskedFundingAcct: string;
-  maskedRouting: string;
+  statements: StatementItem[];
 }) {
   const router = useRouter();
   const [data, setData] = useState<Record<string, string | boolean>>(initialData);
   const [screen, setScreen] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  async function save(nextData: Record<string, string | boolean>, complete = false) {
+  async function save(nextData: Record<string, string | boolean>, complete = false): Promise<boolean> {
     setSaving(true);
     try {
-      await fetch(`/api/households/${householdId}/fact-finder`, {
+      const res = await fetch(`/api/households/${householdId}/fact-finder`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ data: nextData, complete })
       });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setError(json.error || "Could not save.");
+        return false;
+      }
+      setError("");
+      return true;
     } finally {
       setSaving(false);
     }
+    return false;
   }
 
   function updateField(key: string, value: string | boolean) {
@@ -50,7 +58,7 @@ export function FactFinderClient({
       await save(data, false);
       setScreen(screen + 1);
     } else {
-      await save(data, true);
+      if (!(await save(data, true))) return;
       router.push(`/onboarding/${householdId}/documents`);
       router.refresh();
     }
@@ -65,21 +73,21 @@ export function FactFinderClient({
 
       {screen === 0 && (
         <section className="space-y-4">
-          <h1 className="text-xl font-bold text-brand-primary">Household &amp; Income</h1>
+          <h1 className="text-xl font-bold text-brand-primary">Household, Contact &amp; Income</h1>
           <p className="text-xs text-slate-600">Primary SSN on file (masked): <strong>{maskedSsn}</strong><ExampleTag /></p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input type="text" placeholder="Employer" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.employer || "")} onChange={(e) => updateField("employer", e.target.value)} onBlur={() => save(data)} />
             <input type="text" placeholder="Annual Household Income Estimate" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.annualIncome || "")} onChange={(e) => updateField("annualIncome", e.target.value)} onBlur={() => save(data)} />
+            <input type="text" placeholder="Preferred Contact Method & Best Times (Phone, Email, Video)" className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2" value={String(data.contactPreference || "")} onChange={(e) => updateField("contactPreference", e.target.value)} onBlur={() => save(data)} />
           </div>
         </section>
       )}
 
       {screen === 1 && (
         <section className="space-y-4">
-          <h1 className="text-xl font-bold text-brand-primary">Funding Bank &amp; Beneficiaries</h1>
-          <p className="text-xs text-slate-600">
-            Funding Account: <strong>{maskedFundingAcct}</strong><ExampleTag /> | Routing: <strong>{maskedRouting}</strong><ExampleTag />
-          </p>
+          <h1 className="text-xl font-bold text-brand-primary">Accounts &amp; Statements</h1>
+          <AccountStatementsClient householdId={householdId} initialStatements={statements} />
+          <h2 className="pt-2 text-base font-semibold text-slate-900">Beneficiaries &amp; Tax Preparer</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <input type="text" placeholder="Primary Beneficiary Name & Relationship" className="rounded-md border border-slate-300 px-3 py-2 text-sm" value={String(data.beneficiarySummary || "")} onChange={(e) => updateField("beneficiarySummary", e.target.value)} onBlur={() => save(data)} />
             <p className="text-xs text-slate-600 sm:col-span-2">Beneficiary Social Security numbers are not collected in this demo.</p>
@@ -122,6 +130,7 @@ export function FactFinderClient({
         </section>
       )}
 
+      {error && <p className="text-sm text-red-700 font-medium">{error}</p>}
       <div className="flex items-center justify-between pt-2">
         <button
           type="button"

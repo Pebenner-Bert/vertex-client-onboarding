@@ -1,3 +1,4 @@
+import { isChecklistDoc, isStatementDoc } from "@/lib/accounts";
 import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +15,10 @@ export default async function WelcomePage({ params }: { params: { householdId: s
   });
   if (!household) return notFound();
 
-  const reqDocs = household.documents.filter((d) => d.required);
+  // Account statements (from the Fact Finder) count as one required item; legacy statement rows are ignored.
+  const statementsIn = household.documents.some((d) => isStatementDoc(d) && d.status !== "missing");
+  const checklistReq = household.documents.filter((d) => isChecklistDoc(d) && d.required);
+  const reqDocs = [...checklistReq, { required: true, status: statementsIn ? "uploaded" : "missing" }];
   const recDocs = reqDocs.filter((d) => d.status === "uploaded" || d.status === "accepted");
   const docPct = reqDocs.length ? Math.round((recDocs.length / reqDocs.length) * 100) : 100;
 
@@ -54,7 +58,7 @@ export default async function WelcomePage({ params }: { params: { householdId: s
           </div>
           <h1 className="mt-5 text-2xl font-bold text-brand-primary">Welcome, {household.displayName}<ExampleTag /></h1>
           <p className="mt-2 text-slate-700 text-sm">
-            This demo onboarding site walks you through each step with example data. Your progress saves automatically so you can pause and return anytime.
+            This demo intake site collects your household, account and document information after your intro meeting, using example data. Your progress saves automatically so you can pause and return anytime.
           </p>
         </div>
 
@@ -92,10 +96,10 @@ export default async function WelcomePage({ params }: { params: { householdId: s
 
         <div className="flex justify-end">
           <Link
-            href={`/onboarding/${household.id}/questionnaire`}
+            href={`/onboarding/${household.id}/fact-finder`}
             className="rounded-md bg-brand-primary text-white text-sm font-semibold px-5 py-2.5 hover:opacity-90"
           >
-            Start Questionnaire
+            Start Intake
           </Link>
         </div>
       </div>

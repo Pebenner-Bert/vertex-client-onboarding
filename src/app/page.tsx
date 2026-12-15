@@ -1,3 +1,4 @@
+import { progressPercent } from "@/lib/constants";
 import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -13,16 +14,16 @@ export default async function HomePage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-primary">Vertex Client Onboarding (Demo)</h1>
+        <h1 className="text-2xl font-bold text-brand-primary">Vertex Client Intake (Demo)</h1>
         <p className="mt-2 text-slate-700">
-          Select a seeded demo household below to walk through the 7-step client onboarding flow.
+          Select a seeded demo household below to walk through the 6-step client intake flow. Intake assumes the intro meeting has already happened.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {households.map((h) => {
-          const done = h.stepProgress.filter((s) => s.status === "complete").length;
-          const pct = Math.round((done / 7) * 100);
+          
+          const pct = progressPercent(h.stepProgress);
           return (
             <div key={h.id} className="bg-white rounded-lg border border-slate-200 p-5 flex flex-col justify-between gap-4">
               <div>

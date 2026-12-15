@@ -1,3 +1,4 @@
+import { buildStatements, isChecklistDoc } from "@/lib/accounts";
 import { ExampleTag } from "@/components/ExampleTag";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,6 +15,8 @@ export default async function ReviewSignPage({ params }: { params: { householdId
     include: { stepProgress: true, clients: true, accounts: true, documents: true }
   });
   if (!household) return notFound();
+  const statements = buildStatements(household.accounts, household.documents);
+  const checklist = household.documents.filter(isChecklistDoc);
 
   return (
     <div>
@@ -33,12 +36,13 @@ export default async function ReviewSignPage({ params }: { params: { householdId
             ))}
 
             <div className="flex items-center justify-between border-b pb-2 pt-3">
-              <span className="font-semibold">Accounts</span>
+              <span className="font-semibold">Accounts (statements &amp; tags)</span>
               <Link href={`/onboarding/${household.id}/fact-finder`} className="text-brand-primary underline text-xs">Edit</Link>
             </div>
-            {household.accounts.map((a) => (
-              <p key={a.id} className="text-slate-700">
-                {a.accountType}: {a.institution} – {a.accountName} ({maskLast4(a.accountNumberLast4)})<ExampleTag />
+            {statements.length === 0 && <p className="text-slate-500">No account statements added yet.</p>}
+            {statements.map((st) => (
+              <p key={st.accountId} className="text-slate-700">
+                {st.nickname || "Account"}: {st.tags.join(", ")} <span className="text-xs text-slate-500">(statement: {st.fileName})</span>
               </p>
             ))}
 
@@ -47,7 +51,7 @@ export default async function ReviewSignPage({ params }: { params: { householdId
               <Link href={`/onboarding/${household.id}/documents`} className="text-brand-primary underline text-xs">Edit</Link>
             </div>
             <p className="text-slate-700">
-              {household.documents.filter((d) => d.status !== "missing").length} of {household.documents.length} checklist items uploaded.
+              {checklist.filter((d) => d.status !== "missing").length} of {checklist.length} other checklist items uploaded, plus {statements.length} account statement{statements.length === 1 ? "" : "s"}.
             </p>
           </div>
         </div>

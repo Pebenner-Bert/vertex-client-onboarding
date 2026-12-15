@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ONBOARDING_STEPS } from "@/lib/constants";
+import { ONBOARDING_STEPS, progressPercent } from "@/lib/constants";
 
 interface StepProgressItem {
   step: string;
@@ -16,8 +16,7 @@ export function StepTracker({
   progress: StepProgressItem[];
 }) {
   const statusMap = new Map(progress.map((p) => [p.step, p.status]));
-  const completedCount = progress.filter((p) => p.status === "complete").length;
-  const pct = Math.round((completedCount / ONBOARDING_STEPS.length) * 100);
+  const pct = progressPercent(progress);
 
   // Allow clicking any completed step or the first incomplete step (natural gate)
   let highestUnlockedIdx = 0;
@@ -40,7 +39,7 @@ export function StepTracker({
         <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-3">
           <div className="h-2 bg-brand-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
-        <ol className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+        <ol className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs">
           {ONBOARDING_STEPS.map((s, idx) => {
             const st = statusMap.get(s.key) || "not_started";
             const isCurrent = s.key === currentStep;

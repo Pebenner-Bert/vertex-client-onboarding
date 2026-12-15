@@ -63,30 +63,6 @@ async function seedHousehold(params: {
           }
         ]
       },
-      accounts: {
-        create: [
-          {
-            accountType: "BANK",
-            institution: "Demo National Bank",
-            accountName: "Joint Checking",
-            balanceEstimate: 45000,
-            accountNumberEncrypted: encryptField("000123456789"),
-            accountNumberLast4: "6789",
-            routingNumberEncrypted: encryptField("000000000"),
-            routingNumberLast4: "0000",
-            isFundingAccount: true
-          },
-          {
-            accountType: "QUALIFIED",
-            institution: "Example Retirement Plan Co. (EXAMPLE)",
-            accountName: "Primary 401(k)",
-            balanceEstimate: 620000,
-            accountNumberEncrypted: encryptField("000987654321"),
-            accountNumberLast4: "4321",
-            isFundingAccount: false
-          }
-        ]
-      },
       documents: {
         create: getChecklistForTier(params.tier).map((item) => ({
           docType: item.docType,
