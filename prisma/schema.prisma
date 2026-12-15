@@ -70,8 +70,6 @@ model Beneficiary {
   fullName     String
   relationship String
   percentage   Float
-  ssnEncrypted String?
-  ssnLast4     String?
   household    Household @relation(fields: [householdId], references: [id])
 }
 

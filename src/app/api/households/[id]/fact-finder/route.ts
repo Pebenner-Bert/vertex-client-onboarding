@@ -47,18 +47,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     delete sanitized.fundingRoutingNumber;
   }
 
-  if (typeof sanitized.beneficiarySsn === "string" && sanitized.beneficiarySsn.trim()) {
-    const firstBen = await prisma.beneficiary.findFirst({ where: { householdId: params.id } });
-    if (firstBen) {
-      await prisma.beneficiary.update({
-        where: { id: firstBen.id },
-        data: {
-          ssnEncrypted: encryptField(sanitized.beneficiarySsn.trim()),
-          ssnLast4: getLast4(sanitized.beneficiarySsn.trim())
-        }
-      });
-    }
-    delete sanitized.beneficiarySsn;
+  // Beneficiary SSNs are never collected or stored (CCO decision pending). Drop any SSN-like key other
+  // than primarySsn (already encrypted above) so nothing sensitive lands in factFinderJson.
+  for (const key of Object.keys(sanitized)) {
+    if (/ssn|social/i.test(key)) delete sanitized[key];
   }
 
   await prisma.household.update({

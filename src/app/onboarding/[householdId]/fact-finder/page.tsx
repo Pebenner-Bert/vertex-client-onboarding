@@ -9,13 +9,12 @@ export const dynamic = "force-dynamic";
 export default async function FactFinderPage({ params }: { params: { householdId: string } }) {
   const household = await prisma.household.findUnique({
     where: { id: params.householdId },
-    include: { stepProgress: true, clients: true, accounts: true, beneficiaries: true }
+    include: { stepProgress: true, clients: true, accounts: true }
   });
   if (!household) return notFound();
 
   const primary = household.clients.find((c) => c.role === "PRIMARY");
   const funding = household.accounts.find((a) => a.isFundingAccount);
-  const firstBen = household.beneficiaries[0];
 
   return (
     <div>
@@ -27,7 +26,6 @@ export default async function FactFinderPage({ params }: { params: { householdId
           maskedSsn={maskLast4(primary?.ssnLast4, "•••-••-")}
           maskedFundingAcct={maskLast4(funding?.accountNumberLast4)}
           maskedRouting={maskLast4(funding?.routingNumberLast4)}
-          maskedBeneficiarySsn={maskLast4(firstBen?.ssnLast4, "•••-••-")}
         />
       </div>
     </div>

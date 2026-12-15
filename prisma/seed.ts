@@ -59,9 +59,7 @@ async function seedHousehold(params: {
           {
             fullName: "Jordan Example",
             relationship: "Child",
-            percentage: 100,
-            ssnEncrypted: encryptField("000-00-0009"),
-            ssnLast4: "0009"
+            percentage: 100
           }
         ]
       },
@@ -80,7 +78,7 @@ async function seedHousehold(params: {
           },
           {
             accountType: "QUALIFIED",
-            institution: "Example Fidelity 401(k)",
+            institution: "Example Retirement Plan Co. (EXAMPLE)",
             accountName: "Primary 401(k)",
             balanceEstimate: 620000,
             accountNumberEncrypted: encryptField("000987654321"),
